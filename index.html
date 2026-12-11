@@ -71,6 +71,7 @@ const firebaseConfig = {
   const diagErr = document.getElementById("diag-err");
 
   let db = null;
+  let dbSubscribed = false;
   let currentId = null;
   let activeAudio = null;
   let activeVideo = null;
@@ -568,6 +569,20 @@ const firebaseConfig = {
     }
   }
 
+  function subscribeCurrent(authFailedNote) {
+    if (dbSubscribed) return;
+    dbSubscribed = true;
+    db = firebase.database();
+    db.ref("current").on("value", handleSnapshot, err => {
+      const code = err && err.code ? err.code : "";
+      if (code === "PERMISSION_DENIED" && authFailedNote) {
+        setDiagError("Нет доступа к базе без входа (Auth: сеть заблокирована на ТВ)");
+      } else {
+        setDiagError("Database: " + (err && err.message ? err.message : err));
+      }
+    });
+  }
+
   function unlockAudioFromGesture() {
     audioUnlocked = true;
     let handled = false;
@@ -625,13 +640,11 @@ const firebaseConfig = {
       appStarted = true;
       firebase.auth().signInAnonymously().then(() => {
         setDiagError("");
-        db = firebase.database();
-        db.ref("current").on("value", handleSnapshot, err => {
-          setDiagError("Database: " + (err && err.message ? err.message : err));
-        });
+        subscribeCurrent(false);
       }).catch(err => {
-        setDiagError("Auth: " + (err && err.message ? err.message : err));
+        setDiagError("Auth: " + (err && err.message ? err.message : err) + " — пробую напрямую...");
         console.error("Firebase Auth:", err);
+        subscribeCurrent(true);
       });
     } catch (err) {
       setDiagError("Init: " + (err && err.message ? err.message : err));
