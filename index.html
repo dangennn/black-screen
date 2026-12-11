@@ -144,8 +144,19 @@ const firebaseConfig = {
       return Promise.resolve();
     }
     return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        ytApiLoading = false;
+        reject(new Error("Таймаут загрузки YouTube IFrame Player API"));
+      }, 7000);
+
       const prevCallback = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         ytApiReady = true;
         ytApiLoading = false;
         if (typeof prevCallback === "function") {
@@ -153,12 +164,16 @@ const firebaseConfig = {
         }
         resolve();
       };
+
       if (!ytApiLoading) {
         ytApiLoading = true;
         const tag = document.createElement("script");
         tag.src = "https://www.youtube.com/iframe_api";
         tag.async = true;
         tag.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
           ytApiLoading = false;
           reject(new Error("Не удалось загрузить YouTube IFrame Player API"));
         };
@@ -185,10 +200,12 @@ const firebaseConfig = {
       const p = activeYtPlayer;
       activeYtPlayer = null;
       try {
-        if (typeof p.stopVideo === "function") p.stopVideo();
-      } catch (_) {}
-      try {
-        if (typeof p.destroy === "function") p.destroy();
+        if (p.tagName === "IFRAME") {
+          p.src = "about:blank";
+        } else {
+          if (typeof p.stopVideo === "function") p.stopVideo();
+          if (typeof p.destroy === "function") p.destroy();
+        }
       } catch (_) {}
     }
     ytAudioHost.replaceChildren();
@@ -342,6 +359,77 @@ const firebaseConfig = {
     });
   }
 
+  function startDirectAudio(srcUrl, e, ui) {
+    const { elapsed, total, progress, note } = ui;
+    const a = new Audio(String(srcUrl));
+    a.preload = "auto";
+    activeAudio = a;
+    const update = () => {
+      if (activeAudio !== a) return;
+      const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : (Number(e.trackDuration) || 0);
+      elapsed.textContent = fmt(a.currentTime);
+      total.textContent = fmt(d);
+      progress.style.width = d > 0 ? Math.min(100, a.currentTime / d * 100) + "%" : "0%";
+    };
+    a.addEventListener("loadedmetadata", update);
+    a.addEventListener("timeupdate", update);
+    a.addEventListener("ended", () => {
+      update();
+      if (e.hideOnEnd !== false) hideScreen();
+    });
+    a.addEventListener("error", () => {
+      if (activeAudio === a && note) note.textContent = "Не удалось загрузить аудиофайл";
+    });
+    update();
+    if (audioUnlocked) {
+      a.play().then(() => {
+        hint.classList.remove("show");
+      }).catch(() => {
+        pendingAudio = a;
+        hint.classList.add("show");
+      });
+    } else {
+      pendingAudio = a;
+      hint.classList.add("show");
+    }
+    progressTimer = setInterval(update, 500);
+  }
+
+  function startYouTubeAudioFallbackIframe(videoId, e, ui) {
+    const { elapsed, total, progress, note } = ui;
+    const frame = document.createElement("iframe");
+    const originParam = window.location.origin && window.location.origin !== "null"
+      ? "&origin=" + encodeURIComponent(window.location.origin)
+      : "";
+    frame.src = "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&mute=1&controls=0&rel=0&playsinline=1" + originParam;
+    frame.allow = "autoplay; encrypted-media";
+    frame.style.width = "240px";
+    frame.style.height = "240px";
+    frame.style.border = "0";
+    ytAudioHost.replaceChildren(frame);
+    activeYtPlayer = frame;
+
+    const dur = Number(e.trackDuration) || 0;
+    const startedAt = Date.now();
+    elapsed.textContent = "0:00";
+    total.textContent = fmt(dur);
+    if (note) note.textContent = "";
+
+    const tick = () => {
+      if (activeYtPlayer !== frame) return;
+      const cur = (Date.now() - startedAt) / 1000;
+      elapsed.textContent = fmt(cur);
+      if (dur > 0) {
+        progress.style.width = Math.min(100, cur / dur * 100) + "%";
+        if (cur >= dur && e.hideOnEnd !== false) {
+          hideScreen();
+        }
+      }
+    };
+    tick();
+    progressTimer = setInterval(tick, 500);
+  }
+
   function startYouTubeAudio(videoId, e, ui) {
     const { elapsed, total, progress, note } = ui;
     const targetHolder = document.createElement("div");
@@ -445,7 +533,11 @@ const firebaseConfig = {
           onError: (ev) => {
             if (pendingYtCreate !== token) return;
             console.error("YouTube player error:", ev && ev.data);
-            if (note) note.textContent = "Не удалось воспроизвести трек с YouTube";
+            if (e.audioUrl && !extractYouTubeId(e.audioUrl)) {
+              startDirectAudio(e.audioUrl, e, ui);
+            } else {
+              startYouTubeAudioFallbackIframe(videoId, e, ui);
+            }
           }
         }
       });
@@ -453,7 +545,11 @@ const firebaseConfig = {
     }).catch(err => {
       if (pendingYtCreate !== token) return;
       console.error(err);
-      if (note) note.textContent = "Ошибка загрузки плеера YouTube";
+      if (e.audioUrl && !extractYouTubeId(e.audioUrl)) {
+        startDirectAudio(e.audioUrl, e, ui);
+      } else {
+        startYouTubeAudioFallbackIframe(videoId, e, ui);
+      }
     });
   }
 
@@ -503,38 +599,7 @@ const firebaseConfig = {
     }
 
     if (e.audioUrl) {
-      const a = new Audio(String(e.audioUrl));
-      a.preload = "auto";
-      activeAudio = a;
-      const update = () => {
-        if (activeAudio !== a) return;
-        const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : (Number(e.trackDuration) || 0);
-        elapsed.textContent = fmt(a.currentTime);
-        total.textContent = fmt(d);
-        progress.style.width = d > 0 ? Math.min(100, a.currentTime / d * 100) + "%" : "0%";
-      };
-      a.addEventListener("loadedmetadata", update);
-      a.addEventListener("timeupdate", update);
-      a.addEventListener("ended", () => {
-        update();
-        if (e.hideOnEnd !== false) hideScreen();
-      });
-      a.addEventListener("error", () => {
-        if (activeAudio === a) note.textContent = "Не удалось загрузить аудиофайл";
-      });
-      update();
-      if (audioUnlocked) {
-        a.play().then(() => {
-          hint.classList.remove("show");
-        }).catch(() => {
-          pendingAudio = a;
-          hint.classList.add("show");
-        });
-      } else {
-        pendingAudio = a;
-        hint.classList.add("show");
-      }
-      progressTimer = setInterval(update, 500);
+      startDirectAudio(e.audioUrl, e, { elapsed, total, progress, note });
     } else if (e.trackDuration) {
       elapsed.textContent = "0:00";
       total.textContent = fmt(Number(e.trackDuration));
@@ -551,7 +616,7 @@ const firebaseConfig = {
       const originParam = window.location.origin && window.location.origin !== "null"
         ? "&origin=" + encodeURIComponent(window.location.origin)
         : "";
-      frame.src = "https://www.youtube-nocookie.com/embed/" + ytId + "?autoplay=1&mute=1&controls=1&rel=0&playsinline=1" + originParam;
+      frame.src = "https://www.youtube.com/embed/" + ytId + "?autoplay=1&mute=1&controls=1&rel=0&playsinline=1" + originParam;
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       frame.allowFullscreen = true;
       wrap.append(frame);
@@ -579,7 +644,6 @@ const firebaseConfig = {
     setDiag("", false);
     const e = snapshot.val();
     if (!e || !e.type) {
-      // Не сбрасываем уже отображённый экран при пустом снимке до первого подтверждённого подключения
       if (connectedOnce && hasActiveContent) {
         hideScreen();
       }
@@ -673,9 +737,16 @@ const firebaseConfig = {
       hint.classList.remove("show");
     } else if (activeYtPlayer) {
       try {
-        if (typeof activeYtPlayer.unMute === "function") activeYtPlayer.unMute();
-        if (typeof activeYtPlayer.setVolume === "function") activeYtPlayer.setVolume(100);
-        if (typeof activeYtPlayer.playVideo === "function") activeYtPlayer.playVideo();
+        if (activeYtPlayer.tagName === "IFRAME") {
+          const curSrc = activeYtPlayer.src || "";
+          if (curSrc.includes("mute=1")) {
+            activeYtPlayer.src = curSrc.replace("mute=1", "mute=0");
+          }
+        } else {
+          if (typeof activeYtPlayer.unMute === "function") activeYtPlayer.unMute();
+          if (typeof activeYtPlayer.setVolume === "function") activeYtPlayer.setVolume(100);
+          if (typeof activeYtPlayer.playVideo === "function") activeYtPlayer.playVideo();
+        }
       } catch (_) {}
       hint.classList.remove("show");
     }
