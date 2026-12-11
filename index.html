@@ -73,6 +73,8 @@ const firebaseConfig = {
 
   let db = null;
   let dbSubscribed = false;
+  let connectedOnce = false;
+  let hasActiveContent = false;
   let currentId = null;
   let activeAudio = null;
   let activeVideo = null;
@@ -82,6 +84,7 @@ const firebaseConfig = {
   let progressTimer = null;
   let voteRef = null;
   let cleanupTimer = null;
+  let reconnectTimer = null;
   let audioUnlocked = false;
   let pendingAudio = null;
   let pendingYtAction = null;
@@ -214,6 +217,7 @@ const firebaseConfig = {
   }
 
   function hideScreen() {
+    hasActiveContent = false;
     currentId = null;
     clearTimers();
     stopMedia();
@@ -234,6 +238,7 @@ const firebaseConfig = {
   function show(node, event) {
     clearTimers();
     stopMedia();
+    hasActiveContent = true;
     const fi = Math.max(0, Number(event.fadeIn ?? 650));
     const fo = Math.max(0, Number(event.fadeOut ?? 650));
     document.documentElement.style.setProperty("--fade-in", fi + "ms");
@@ -574,7 +579,10 @@ const firebaseConfig = {
     setDiag("", false);
     const e = snapshot.val();
     if (!e || !e.type) {
-      if (currentId !== null) hideScreen();
+      // Не сбрасываем уже отображённый экран при пустом снимке до первого подтверждённого подключения
+      if (connectedOnce && hasActiveContent) {
+        hideScreen();
+      }
       return;
     }
     const id = String(e.id || snapshot.key || JSON.stringify(e));
@@ -594,11 +602,44 @@ const firebaseConfig = {
     }
   }
 
+  function forceReconnectDb() {
+    if (!db) return;
+    try {
+      db.goOnline();
+    } catch (_) {}
+  }
+
   function subscribeCurrent() {
-    if (dbSubscribed) return;
+    if (dbSubscribed) {
+      forceReconnectDb();
+      return;
+    }
     dbSubscribed = true;
     db = firebase.database();
     startLoadingDots(authFailed ? "Подключение к базе (вход недоступен)" : "Подключение к базе");
+
+    db.ref(".info/connected").on("value", snap => {
+      const isOnline = Boolean(snap.val());
+      if (isOnline) {
+        connectedOnce = true;
+        if (reconnectTimer) {
+          clearInterval(reconnectTimer);
+          reconnectTimer = null;
+        }
+        if (hasActiveContent) {
+          stopLoadingDots();
+          setDiag("", false);
+        } else {
+          startLoadingDots("Ожидание данных");
+        }
+      } else if (connectedOnce || hasActiveContent) {
+        startLoadingDots("Связь прервана, переподключение");
+        if (!reconnectTimer) {
+          reconnectTimer = setInterval(forceReconnectDb, 3000);
+        }
+      }
+    });
+
     db.ref("current").on("value", handleSnapshot, err => {
       stopLoadingDots();
       const code = err && err.code ? err.code : "";
@@ -645,6 +686,12 @@ const firebaseConfig = {
 
   document.addEventListener("pointerdown", unlockAudioFromGesture);
   document.addEventListener("keydown", unlockAudioFromGesture);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      forceReconnectDb();
+    }
+  });
+  window.addEventListener("online", forceReconnectDb);
 
   function startFirebaseApp() {
     if (appStarted) return;
