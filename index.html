@@ -38,6 +38,7 @@ body{display:grid;place-items:center}
 #sound-hint{position:fixed;left:0;right:0;bottom:18px;text-align:center;color:#777;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
 #sound-hint.show{opacity:1}
 #diag-err{position:fixed;left:12px;bottom:8px;max-width:92vw;font-size:12px;color:#ff6b6b;opacity:0.9;z-index:30;pointer-events:none;word-break:break-word}
+#diag-err.info{color:#888}
 @media(prefers-reduced-motion:reduce){#stage{transition-duration:1ms!important}.option .fill{transition-duration:1ms}}
 </style>
 </head>
@@ -45,7 +46,7 @@ body{display:grid;place-items:center}
 <main id="stage" aria-live="polite" aria-atomic="true"><section id="content" class="content"></section></main>
 <div id="yt-audio-host" aria-hidden="true"></div>
 <div id="sound-hint">Нажми в любом месте, чтобы разрешить звук</div>
-<div id="diag-err" aria-live="polite"></div>
+<div id="diag-err" class="info" aria-live="polite">Загрузка...</div>
 
 <script>
 const firebaseConfig = {
@@ -87,9 +88,31 @@ const firebaseConfig = {
   let ytApiReady = Boolean(window.YT && typeof window.YT.Player === "function");
   let ytApiLoading = false;
   let appStarted = false;
+  let authFailed = false;
+  let dotsTimer = null;
+  let dotsCount = 0;
 
-  function setDiagError(msg) {
-    if (diagErr) diagErr.textContent = msg || "";
+  function setDiag(msg, isError = true) {
+    if (!diagErr) return;
+    diagErr.textContent = msg || "";
+    diagErr.classList.toggle("info", !isError);
+  }
+
+  function startLoadingDots(baseLabel) {
+    stopLoadingDots();
+    dotsCount = 0;
+    setDiag(baseLabel + ".", false);
+    dotsTimer = setInterval(() => {
+      dotsCount = (dotsCount % 3) + 1;
+      setDiag(baseLabel + ".".repeat(dotsCount), false);
+    }, 500);
+  }
+
+  function stopLoadingDots() {
+    if (dotsTimer) {
+      clearInterval(dotsTimer);
+      dotsTimer = null;
+    }
   }
 
   function extractYouTubeId(raw) {
@@ -547,6 +570,8 @@ const firebaseConfig = {
   }
 
   function handleSnapshot(snapshot) {
+    stopLoadingDots();
+    setDiag("", false);
     const e = snapshot.val();
     if (!e || !e.type) {
       if (currentId !== null) hideScreen();
@@ -569,16 +594,18 @@ const firebaseConfig = {
     }
   }
 
-  function subscribeCurrent(authFailedNote) {
+  function subscribeCurrent() {
     if (dbSubscribed) return;
     dbSubscribed = true;
     db = firebase.database();
+    startLoadingDots(authFailed ? "Подключение к базе (вход недоступен)" : "Подключение к базе");
     db.ref("current").on("value", handleSnapshot, err => {
+      stopLoadingDots();
       const code = err && err.code ? err.code : "";
-      if (code === "PERMISSION_DENIED" && authFailedNote) {
-        setDiagError("Нет доступа к базе без входа (Auth: сеть заблокирована на ТВ)");
+      if (code === "PERMISSION_DENIED" && authFailed) {
+        setDiag("Доступ к базе закрыт без входа (Auth не прошёл на ТВ)", true);
       } else {
-        setDiagError("Database: " + (err && err.message ? err.message : err));
+        setDiag("Database: " + (err && err.message ? err.message : err), true);
       }
     });
   }
@@ -622,15 +649,18 @@ const firebaseConfig = {
   function startFirebaseApp() {
     if (appStarted) return;
     if (typeof window.firebase === "undefined") {
-      setDiagError("firebase is not defined (не загрузился firebase-app-compat.js)");
+      stopLoadingDots();
+      setDiag("firebase is not defined (не загрузился firebase-app-compat.js)", true);
       return;
     }
     if (typeof firebaseConfig === "undefined" || !firebaseConfig.apiKey || firebaseConfig.apiKey === "ВСТАВЬ_API_KEY") {
-      setDiagError("Сначала вставь Firebase config в index.html");
+      stopLoadingDots();
+      setDiag("Сначала вставь Firebase config в index.html", true);
       return;
     }
     if (typeof window.firebase.auth !== "function" || typeof window.firebase.database !== "function") {
-      setDiagError("Не загрузились модули firebase-auth-compat или firebase-database-compat");
+      stopLoadingDots();
+      setDiag("Не загрузились модули firebase-auth-compat или firebase-database-compat", true);
       return;
     }
     try {
@@ -638,19 +668,23 @@ const firebaseConfig = {
         firebase.initializeApp(firebaseConfig);
       }
       appStarted = true;
+      startLoadingDots("Вход в Firebase");
       firebase.auth().signInAnonymously().then(() => {
-        setDiagError("");
-        subscribeCurrent(false);
+        authFailed = false;
+        subscribeCurrent();
       }).catch(err => {
-        setDiagError("Auth: " + (err && err.message ? err.message : err) + " — пробую напрямую...");
+        authFailed = true;
         console.error("Firebase Auth:", err);
-        subscribeCurrent(true);
+        subscribeCurrent();
       });
     } catch (err) {
-      setDiagError("Init: " + (err && err.message ? err.message : err));
+      stopLoadingDots();
+      setDiag("Init: " + (err && err.message ? err.message : err), true);
       console.error(err);
     }
   }
+
+  startLoadingDots("Загрузка Firebase");
 
   if (typeof window.firebase !== "undefined" && typeof window.firebase.auth === "function" && typeof window.firebase.database === "function") {
     startFirebaseApp();
@@ -668,7 +702,8 @@ const firebaseConfig = {
       s.src = "https://cdn.jsdelivr.net/npm/firebase@10.12.2/compat/" + files[idx++];
       s.onload = loadFallbackScript;
       s.onerror = () => {
-        setDiagError("firebase is not defined (не загрузился " + s.src + ")");
+        stopLoadingDots();
+        setDiag("firebase is not defined (не загрузился " + s.src + ")", true);
         loadFallbackScript();
       };
       document.head.appendChild(s);
