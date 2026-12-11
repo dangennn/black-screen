@@ -47,7 +47,6 @@ body{display:grid;place-items:center}
 <div id="sound-hint">Нажми в любом месте, чтобы разрешить звук</div>
 <div id="diag-err" aria-live="polite"></div>
 
-<!-- Конфигурация Firebase (оставлена без изменений) -->
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyAbDFPqDn8jDkdvI-GIpQXIxRicDnax6mg",
@@ -60,7 +59,6 @@ const firebaseConfig = {
   measurementId: "G-JVJRKFJ3X6"
 };
 </script>
-<!-- Строгий порядок Firebase Compat SDK 10.12.2 -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -87,6 +85,7 @@ const firebaseConfig = {
   let pendingYtAction = null;
   let ytApiReady = Boolean(window.YT && typeof window.YT.Player === "function");
   let ytApiLoading = false;
+  let appStarted = false;
 
   function setDiagError(msg) {
     if (diagErr) diagErr.textContent = msg || "";
@@ -605,35 +604,63 @@ const firebaseConfig = {
   document.addEventListener("pointerdown", unlockAudioFromGesture);
   document.addEventListener("keydown", unlockAudioFromGesture);
 
-  try {
+  function startFirebaseApp() {
+    if (appStarted) return;
     if (typeof window.firebase === "undefined") {
       setDiagError("firebase is not defined (не загрузился firebase-app-compat.js)");
       return;
     }
-    if (!firebaseConfig || !firebaseConfig.apiKey) {
-      setDiagError("Не задан firebaseConfig");
+    if (typeof firebaseConfig === "undefined" || !firebaseConfig.apiKey || firebaseConfig.apiKey === "ВСТАВЬ_API_KEY") {
+      setDiagError("Сначала вставь Firebase config в index.html");
       return;
     }
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    if (typeof firebase.auth !== "function" || typeof firebase.database !== "function") {
+    if (typeof window.firebase.auth !== "function" || typeof window.firebase.database !== "function") {
       setDiagError("Не загрузились модули firebase-auth-compat или firebase-database-compat");
       return;
     }
-    firebase.auth().signInAnonymously().then(() => {
-      setDiagError("");
-      db = firebase.database();
-      db.ref("current").on("value", handleSnapshot, err => {
-        setDiagError("Database: " + (err && err.message ? err.message : err));
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      appStarted = true;
+      firebase.auth().signInAnonymously().then(() => {
+        setDiagError("");
+        db = firebase.database();
+        db.ref("current").on("value", handleSnapshot, err => {
+          setDiagError("Database: " + (err && err.message ? err.message : err));
+        });
+      }).catch(err => {
+        setDiagError("Auth: " + (err && err.message ? err.message : err));
+        console.error("Firebase Auth:", err);
       });
-    }).catch(err => {
-      setDiagError("Auth: " + (err && err.message ? err.message : err));
-      console.error("Firebase Auth:", err);
-    });
-  } catch (err) {
-    setDiagError("Init: " + (err && err.message ? err.message : err));
-    console.error(err);
+    } catch (err) {
+      setDiagError("Init: " + (err && err.message ? err.message : err));
+      console.error(err);
+    }
+  }
+
+  if (typeof window.firebase !== "undefined" && typeof window.firebase.auth === "function" && typeof window.firebase.database === "function") {
+    startFirebaseApp();
+  } else {
+    const files = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"];
+    let idx = 0;
+    const loadFallbackScript = () => {
+      if (idx >= files.length) {
+        setTimeout(() => {
+          if (!appStarted) startFirebaseApp();
+        }, 150);
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/firebase@10.12.2/compat/" + files[idx++];
+      s.onload = loadFallbackScript;
+      s.onerror = () => {
+        setDiagError("firebase is not defined (не загрузился " + s.src + ")");
+        loadFallbackScript();
+      };
+      document.head.appendChild(s);
+    };
+    loadFallbackScript();
   }
 })();
 </script>
