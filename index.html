@@ -2,146 +2,52 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="background-color" content="#000000">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Black Screen">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000">
 <title> </title>
 <style>
 :root{color-scheme:dark;--fade-in:650ms;--fade-out:650ms}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
-  width:100%;
-  height:100%;
-  margin:0;
-  padding:0;
-  background:#000;
-  color:#fff;
-  overflow:hidden;
-  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-body{
-  position:fixed;
-  inset:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#000;
-}
-#stage{
-  width:100%;
-  height:100%;
-  margin:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-  background:#000;
-  opacity:0;
-  visibility:hidden;
-  transition:opacity var(--fade-in) ease,visibility 0s linear var(--fade-in);
-}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;background:#000;color:#fff;overflow:hidden;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:grid;place-items:center}
+#stage{width:100%;height:100%;padding:clamp(18px,5vw,70px);display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity var(--fade-in) ease,visibility 0s linear var(--fade-in)}
 #stage.visible{opacity:1;visibility:visible;transition:opacity var(--fade-in) ease,visibility 0s}
 #stage.leaving{opacity:0;transition:opacity var(--fade-out) ease,visibility 0s linear var(--fade-out)}
-.content{
-  width:100%;
-  height:100%;
-  padding:24px 40px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  gap:18px;
-  overflow:hidden;
-}
-.message{
-  margin:0;
-  max-width:94vw;
-  white-space:pre-wrap;
-  word-wrap:break-word;
-  font-size:clamp(2rem,7vw,7rem);
-  line-height:1.12;
-  font-weight:500;
-  letter-spacing:-.04em;
-}
-.question{
-  margin:0;
-  max-width:92vw;
-  font-size:clamp(1.6rem,4.6vw,4.4rem);
-  line-height:1.12;
-  font-weight:500;
-}
-.options{
-  width:min(90vw,860px);
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-  margin-top:4px;
-}
-.option{
-  position:relative;
-  overflow:hidden;
-  appearance:none;
-  border:1px solid #444;
-  border-radius:0;
-  padding:14px 20px;
-  background:#050505;
-  color:#fff;
-  font:inherit;
-  font-size:clamp(1rem,2.3vw,1.45rem);
-  cursor:pointer;
-  text-align:left;
-  min-height:48px;
-}
+.content{width:min(100%,1120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(13px,2.4vh,26px)}
+.message{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(2rem,7vw,6.6rem);line-height:1.12;font-weight:500;letter-spacing:-.045em}
+.question{margin:0;font-size:clamp(1.7rem,5vw,4.4rem);line-height:1.13;font-weight:500;letter-spacing:-.04em}
+.options{width:min(100%,720px);display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.option{position:relative;overflow:hidden;appearance:none;border:1px solid #444;border-radius:0;padding:16px 19px;background:#050505;color:#fff;font:inherit;font-size:clamp(1rem,2.4vw,1.4rem);cursor:pointer;text-align:left;min-height:54px}
 .option:disabled{cursor:default}
 .option .fill{position:absolute;inset:0 auto 0 0;width:0;background:#202020;z-index:0;transition:width .35s ease}
 .option .option-label{position:relative;z-index:1;display:flex;justify-content:space-between;gap:16px}
-.option .count{color:#aaa}
+.option .count{color:#aaa;font-variant-numeric:tabular-nums}
+.option.chosen{border-color:#aaa}
 .note{color:#777;font-size:12px;min-height:1em}
-.art{width:clamp(105px,24vh,260px);height:clamp(105px,24vh,260px);object-fit:cover;background:#111}
-.track{margin:0;max-width:92vw;font-size:clamp(1.5rem,4.6vw,4rem);font-weight:500;word-wrap:break-word}
-.artist{margin:0;max-width:90vw;color:#999;font-size:clamp(1rem,2.1vw,1.4rem)}
-.timeline{width:min(520px,80vw);display:flex;flex-direction:column;gap:9px}
+.art{width:clamp(105px,22vw,245px);aspect-ratio:1;object-fit:cover;background:#111}
+.track{margin:0;font-size:clamp(1.5rem,4.5vw,3.8rem);font-weight:500;letter-spacing:-.035em;overflow-wrap:anywhere}
+.artist{margin:0;color:#999;font-size:clamp(1rem,2vw,1.3rem)}
+.timeline{width:min(440px,76vw);display:flex;flex-direction:column;gap:9px}
 .bar{width:100%;height:2px;background:#333;overflow:hidden}
 .progress{height:100%;width:0;background:#fff}
-.times{display:flex;justify-content:space-between;color:#888;font-size:12px}
-.video-wrap{
-  width:100vw;
-  height:100vh;
-  margin:0;
-  padding:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#000;
-  overflow:hidden;
-}
-.video-wrap video,.video-wrap iframe{
-  width:100%;
-  height:100%;
-  border:0;
-  object-fit:contain;
-  background:#000;
-}
+.times{display:flex;justify-content:space-between;color:#888;font-size:12px;font-variant-numeric:tabular-nums}
+.video-wrap{width:min(92vw,1500px);height:min(86vh,850px);display:grid;place-items:center}
+.video-wrap video{width:100%;height:100%;object-fit:contain;background:#000}
+.video-wrap iframe{width:100%;height:100%;border:0;background:#000}
 #yt-audio-host{position:fixed;left:-9999px;top:0;width:240px;height:240px;opacity:0;pointer-events:none;overflow:hidden}
-#sound-hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;color:#666;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+#sound-hint{position:fixed;left:0;right:0;bottom:18px;text-align:center;color:#777;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
 #sound-hint.show{opacity:1}
-#err-hint{position:fixed;left:12px;right:12px;bottom:34px;text-align:center;color:#ff7b7b;font-size:12px;pointer-events:none;z-index:21}
+#diag-err{position:fixed;left:12px;bottom:8px;max-width:92vw;font-size:12px;color:#ff6b6b;opacity:0.9;z-index:30;pointer-events:none;word-break:break-word}
+@media(prefers-reduced-motion:reduce){#stage{transition-duration:1ms!important}.option .fill{transition-duration:1ms}}
 </style>
 </head>
 <body>
 <main id="stage" aria-live="polite" aria-atomic="true"><section id="content" class="content"></section></main>
 <div id="yt-audio-host" aria-hidden="true"></div>
 <div id="sound-hint">Нажми в любом месте, чтобы разрешить звук</div>
-<div id="err-hint"></div>
+<div id="diag-err" aria-live="polite"></div>
 
+<!-- Конфигурация Firebase (оставлена без изменений) -->
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyAbDFPqDn8jDkdvI-GIpQXIxRicDnax6mg",
@@ -154,102 +60,88 @@ const firebaseConfig = {
   measurementId: "G-JVJRKFJ3X6"
 };
 </script>
+<!-- Строгий порядок Firebase Compat SDK 10.12.2 -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-(function() {
-  var isTv = /SMART-TV|SmartTV|Tizen|Web0S|WebOS|BRAVIA|AFT|Android TV|GoogleTV|NetCast/i.test(navigator.userAgent);
-  if ("serviceWorker" in navigator && !isTv) {
-    window.addEventListener("load", function() {
-      navigator.serviceWorker.register("./service-worker.js").catch(function() {});
-    });
-  }
+(() => {
+  const stage = document.getElementById("stage");
+  const content = document.getElementById("content");
+  const ytAudioHost = document.getElementById("yt-audio-host");
+  const hint = document.getElementById("sound-hint");
+  const diagErr = document.getElementById("diag-err");
 
-  var stage = document.getElementById("stage");
-  var content = document.getElementById("content");
-  var ytAudioHost = document.getElementById("yt-audio-host");
-  var hint = document.getElementById("sound-hint");
-  var errHint = document.getElementById("err-hint");
+  let db = null;
+  let currentId = null;
+  let activeAudio = null;
+  let activeVideo = null;
+  let activeYtPlayer = null;
+  let pendingYtCreate = null;
+  let hideTimer = null;
+  let progressTimer = null;
+  let voteRef = null;
+  let cleanupTimer = null;
+  let audioUnlocked = false;
+  let pendingAudio = null;
+  let pendingYtAction = null;
+  let ytApiReady = Boolean(window.YT && typeof window.YT.Player === "function");
+  let ytApiLoading = false;
 
-  function showError(msg) {
-    if (errHint) errHint.textContent = msg ? String(msg) : "";
-  }
-
-  window.onerror = function(msg) {
-    showError("Ошибка скрипта: " + msg);
-  };
-
-  var db = null;
-  var currentId = null;
-  var activeAudio = null;
-  var activeVideo = null;
-  var activeYtPlayer = null;
-  var pendingYtCreate = null;
-  var hideTimer = null;
-  var progressTimer = null;
-  var voteRef = null;
-  var cleanupTimer = null;
-  var audioUnlocked = false;
-  var pendingAudio = null;
-  var pendingYtAction = null;
-  var ytApiLoading = false;
-
-  function requestNativeFullscreenIfAllowed() {
-    try {
-      var el = document.documentElement;
-      if (!document.fullscreenElement && el && typeof el.requestFullscreen === "function") {
-        el.requestFullscreen().catch(function() {});
-      }
-      if (screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation.lock("landscape").catch(function() {});
-      }
-    } catch (e) {}
+  function setDiagError(msg) {
+    if (diagErr) diagErr.textContent = msg || "";
   }
 
   function extractYouTubeId(raw) {
-    var str = String(raw || "").trim();
+    const str = String(raw || "").trim();
     if (!str) return null;
     if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
-    var patterns = [
+    const patterns = [
       /(?:youtube\.com\/watch\?(?:[^#&]*&)*v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/|youtube\.com\/live\/|music\.youtube\.com\/watch\?(?:[^#&]*&)*v=)([A-Za-z0-9_-]{11})/,
       /(?:youtube\.com\/v\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/
     ];
-    for (var i = 0; i < patterns.length; i++) {
-      var m = str.match(patterns[i]);
+    for (const rx of patterns) {
+      const m = str.match(rx);
       if (m && m[1]) return m[1];
     }
     try {
-      var u = new URL(str);
-      var v = u.searchParams.get("v");
+      const u = new URL(str);
+      const v = u.searchParams.get("v");
       if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
-    } catch (e) {}
+    } catch (_) {}
     return null;
   }
 
   function ensureYouTubeApi() {
     if (window.YT && typeof window.YT.Player === "function") {
+      ytApiReady = true;
       return Promise.resolve();
     }
-    return new Promise(function(resolve, reject) {
-      var prevCallback = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = function() {
+    return new Promise((resolve, reject) => {
+      const prevCallback = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        ytApiReady = true;
         ytApiLoading = false;
         if (typeof prevCallback === "function") {
-          try { prevCallback(); } catch (e) {}
+          try { prevCallback(); } catch (e) { console.error(e); }
         }
         resolve();
       };
       if (!ytApiLoading) {
         ytApiLoading = true;
-        var tag = document.createElement("script");
+        const tag = document.createElement("script");
         tag.src = "https://www.youtube.com/iframe_api";
         tag.async = true;
-        tag.onerror = function() {
+        tag.onerror = () => {
           ytApiLoading = false;
-          reject(new Error("Не удалось загрузить YouTube API"));
+          reject(new Error("Не удалось загрузить YouTube IFrame Player API"));
         };
-        document.head.appendChild(tag);
+        const firstScript = document.getElementsByTagName("script")[0];
+        if (firstScript && firstScript.parentNode) {
+          firstScript.parentNode.insertBefore(tag, firstScript);
+        } else {
+          document.head.appendChild(tag);
+        }
       }
     });
   }
@@ -264,12 +156,16 @@ const firebaseConfig = {
     pendingYtCreate = null;
     pendingYtAction = null;
     if (activeYtPlayer) {
-      var p = activeYtPlayer;
+      const p = activeYtPlayer;
       activeYtPlayer = null;
-      try { if (typeof p.stopVideo === "function") p.stopVideo(); } catch (e) {}
-      try { if (typeof p.destroy === "function") p.destroy(); } catch (e) {}
+      try {
+        if (typeof p.stopVideo === "function") p.stopVideo();
+      } catch (_) {}
+      try {
+        if (typeof p.destroy === "function") p.destroy();
+      } catch (_) {}
     }
-    ytAudioHost.innerHTML = "";
+    ytAudioHost.replaceChildren();
   }
 
   function stopMedia() {
@@ -278,14 +174,14 @@ const firebaseConfig = {
         activeAudio.pause();
         activeAudio.removeAttribute("src");
         activeAudio.load();
-      } catch (e) {}
+      } catch (_) {}
       activeAudio = null;
     }
     if (activeVideo) {
       if (activeVideo.tagName === "VIDEO") {
-        try { activeVideo.pause(); } catch (e) {}
+        try { activeVideo.pause(); } catch (_) {}
       } else if (activeVideo.tagName === "IFRAME") {
-        try { activeVideo.src = "about:blank"; } catch (e) {}
+        try { activeVideo.src = "about:blank"; } catch (_) {}
       }
       activeVideo = null;
     }
@@ -300,9 +196,9 @@ const firebaseConfig = {
     stopMedia();
     stage.classList.remove("visible");
     stage.classList.add("leaving");
-    cleanupTimer = setTimeout(function() {
+    cleanupTimer = setTimeout(() => {
       if (!stage.classList.contains("visible")) {
-        content.innerHTML = "";
+        content.replaceChildren();
         stage.classList.remove("leaving");
       }
     }, 750);
@@ -315,146 +211,131 @@ const firebaseConfig = {
   function show(node, event) {
     clearTimers();
     stopMedia();
-    showError("");
-    var rawFi = (event && event.fadeIn !== undefined) ? event.fadeIn : 650;
-    var rawFo = (event && event.fadeOut !== undefined) ? event.fadeOut : 650;
-    var fi = Math.max(0, Number(rawFi) || 0);
-    var fo = Math.max(0, Number(rawFo) || 0);
+    const fi = Math.max(0, Number(event.fadeIn ?? 650));
+    const fo = Math.max(0, Number(event.fadeOut ?? 650));
     document.documentElement.style.setProperty("--fade-in", fi + "ms");
     document.documentElement.style.setProperty("--fade-out", fo + "ms");
-    content.innerHTML = "";
-    content.appendChild(node);
+    content.replaceChildren(node);
     stage.classList.remove("leaving");
     void stage.offsetWidth;
     stage.classList.add("visible");
-    var duration = Number((event && event.durationMs) || 0);
+    const duration = Number(event.durationMs || 0);
     if (duration > 0) {
       hideTimer = setTimeout(hideScreen, duration);
     }
   }
 
   function fmt(s) {
-    if (!isFinite(s) || s < 0) return "0:00";
+    if (!Number.isFinite(s) || s < 0) return "0:00";
     s = Math.floor(s);
-    var sec = String(s % 60);
-    if (sec.length < 2) sec = "0" + sec;
-    return Math.floor(s / 60) + ":" + sec;
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
 
   function textEvent(e) {
-    var h = document.createElement("h1");
+    const h = document.createElement("h1");
     h.className = "message";
     h.textContent = String(e.text || "");
     show(h, e);
   }
 
   function pollEvent(e) {
-    var wrap = document.createElement("div");
+    const wrap = document.createElement("div");
     wrap.className = "content";
-    var q = document.createElement("h2");
+    const q = document.createElement("h2");
     q.className = "question";
     q.textContent = String(e.question || "");
-    var list = document.createElement("div");
+    const list = document.createElement("div");
     list.className = "options";
-    var note = document.createElement("div");
+    const note = document.createElement("div");
     note.className = "note";
-    wrap.appendChild(q);
-    wrap.appendChild(list);
-    wrap.appendChild(note);
+    wrap.append(q, list, note);
     show(wrap, e);
 
-    var pollId = String(e.id || "");
-    var responses = db.ref("pollResponses/" + pollId);
+    const pollId = String(e.id || "");
+    const responses = db.ref("pollResponses/" + pollId);
     voteRef = responses;
-    var currentUser = firebase.auth().currentUser;
+    const currentUser = firebase.auth().currentUser;
     if (currentUser && currentUser.uid) {
-      db.ref("pollResponses/" + pollId).once("value").then(function(snap) {
-        var mine = snap.child(currentUser.uid);
-        if (mine.exists()) note.textContent = "Твой голос уже учтён";
-      }).catch(function() {});
+      db.ref("pollResponses/" + pollId).once("value").then(snap => {
+        const mine = snap.child(currentUser.uid);
+        if (mine.exists()) {
+          note.textContent = "Твой голос уже учтён";
+        }
+      }).catch(() => {});
     }
 
-    var opts = Array.isArray(e.options) ? e.options : [];
-    opts.forEach(function(label, index) {
-      var b = document.createElement("button");
+    (Array.isArray(e.options) ? e.options : []).forEach((label, index) => {
+      const b = document.createElement("button");
       b.type = "button";
       b.className = "option";
-      var fill = document.createElement("span");
+      const fill = document.createElement("span");
       fill.className = "fill";
-      var inner = document.createElement("span");
+      const inner = document.createElement("span");
       inner.className = "option-label";
-      var name = document.createElement("span");
+      const name = document.createElement("span");
       name.textContent = String(label);
-      var count = document.createElement("span");
+      const count = document.createElement("span");
       count.className = "count";
       count.textContent = "0";
-      inner.appendChild(name);
-      inner.appendChild(count);
-      b.appendChild(fill);
-      b.appendChild(inner);
-      list.appendChild(b);
+      inner.append(name, count);
+      b.append(fill, inner);
+      list.append(b);
 
-      b.addEventListener("click", function() {
+      b.addEventListener("click", async () => {
         b.disabled = true;
-        var u = firebase.auth().currentUser;
-        if (!u || !u.uid) {
-          note.textContent = "Нет авторизации";
-          b.disabled = false;
-          return;
-        }
-        var mineRef = db.ref("pollResponses/" + pollId + "/" + u.uid);
-        mineRef.transaction(function(current) {
-          return current === null ? index : undefined;
-        }).then(function() {
+        try {
+          const u = firebase.auth().currentUser;
+          if (!u || !u.uid) throw new Error("Нет авторизации");
+          const mineRef = db.ref("pollResponses/" + pollId + "/" + u.uid);
+          await mineRef.transaction(current => current === null ? index : undefined);
           note.textContent = "Голос учтён";
-        }).catch(function() {
+        } catch (err) {
           note.textContent = "Не удалось отправить голос";
           b.disabled = false;
-        });
+        }
       });
     });
 
-    responses.on("value", function(snap) {
-      var counts = opts.map(function() { return 0; });
-      var total = 0;
-      snap.forEach(function(child) {
-        var v = Number(child.val());
-        if (Math.floor(v) === v && v >= 0 && v < counts.length) {
+    responses.on("value", snap => {
+      const counts = (Array.isArray(e.options) ? e.options : []).map(() => 0);
+      let total = 0;
+      snap.forEach(child => {
+        const v = Number(child.val());
+        if (Number.isInteger(v) && v >= 0 && v < counts.length) {
           counts[v]++;
           total++;
         }
       });
-      var btns = list.children;
-      for (var i = 0; i < btns.length; i++) {
-        var n = counts[i] || 0;
-        btns[i].querySelector(".count").textContent = String(n);
-        btns[i].querySelector(".fill").style.width = (total ? 100 * n / total : 0) + "%";
-      }
+      [...list.children].forEach((b, i) => {
+        const n = counts[i] || 0;
+        b.querySelector(".count").textContent = String(n);
+        b.querySelector(".fill").style.width = (total ? 100 * n / total : 0) + "%";
+      });
     });
   }
 
   function startYouTubeAudio(videoId, e, ui) {
-    var targetHolder = document.createElement("div");
+    const { elapsed, total, progress, note } = ui;
+    const targetHolder = document.createElement("div");
     targetHolder.id = "yt-player-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
-    ytAudioHost.innerHTML = "";
-    ytAudioHost.appendChild(targetHolder);
+    ytAudioHost.replaceChildren(targetHolder);
 
-    var token = {};
+    const token = Symbol("yt");
     pendingYtCreate = token;
 
-    function updateYtProgress() {
+    const updateYtProgress = () => {
       if (!activeYtPlayer || pendingYtCreate !== token) return;
       try {
-        var cur = typeof activeYtPlayer.getCurrentTime === "function" ? Number(activeYtPlayer.getCurrentTime()) : 0;
-        var durFromPlayer = typeof activeYtPlayer.getDuration === "function" ? Number(activeYtPlayer.getDuration()) : 0;
-        var dur = durFromPlayer > 0 ? durFromPlayer : (Number(e.trackDuration) || 0);
-        ui.elapsed.textContent = fmt(cur);
-        ui.total.textContent = fmt(dur);
-        ui.progress.style.width = dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) + "%" : "0%";
-      } catch (err) {}
-    }
+        const cur = typeof activeYtPlayer.getCurrentTime === "function" ? Number(activeYtPlayer.getCurrentTime()) : 0;
+        const durFromPlayer = typeof activeYtPlayer.getDuration === "function" ? Number(activeYtPlayer.getDuration()) : 0;
+        const dur = durFromPlayer > 0 ? durFromPlayer : (Number(e.trackDuration) || 0);
+        elapsed.textContent = fmt(cur);
+        total.textContent = fmt(dur);
+        progress.style.width = dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) + "%" : "0%";
+      } catch (_) {}
+    };
 
-    function tryPlayWithSound(player) {
+    const tryPlayWithSound = (player) => {
       try {
         if (typeof player.setVolume === "function") player.setVolume(100);
         if (audioUnlocked) {
@@ -465,24 +346,30 @@ const firebaseConfig = {
         } else {
           if (typeof player.mute === "function") player.mute();
           if (typeof player.playVideo === "function") player.playVideo();
-          pendingYtAction = function() {
+          pendingYtAction = () => {
             try {
               if (typeof player.unMute === "function") player.unMute();
               if (typeof player.setVolume === "function") player.setVolume(100);
               if (typeof player.playVideo === "function") player.playVideo();
-            } catch (err) {}
+            } catch (_) {}
           };
           hint.classList.add("show");
         }
-      } catch (err) {
+      } catch (_) {
+        pendingYtAction = () => {
+          try {
+            if (typeof player.unMute === "function") player.unMute();
+            if (typeof player.playVideo === "function") player.playVideo();
+          } catch (_) {}
+        };
         hint.classList.add("show");
       }
-    }
+    };
 
-    ensureYouTubeApi().then(function() {
+    ensureYouTubeApi().then(() => {
       if (pendingYtCreate !== token) return;
-      var YTState = (window.YT && window.YT.PlayerState) || { ENDED: 0, PLAYING: 1 };
-      var player = new window.YT.Player(targetHolder.id, {
+      const YTState = (window.YT && window.YT.PlayerState) || { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
+      const player = new window.YT.Player(targetHolder.id, {
         width: "240",
         height: "240",
         videoId: videoId,
@@ -494,115 +381,124 @@ const firebaseConfig = {
           iv_load_policy: 3,
           modestbranding: 1,
           playsinline: 1,
-          rel: 0
+          rel: 0,
+          origin: window.location.origin && window.location.origin !== "null" ? window.location.origin : undefined
         },
         events: {
-          onReady: function(ev) {
+          onReady: (ev) => {
             if (pendingYtCreate !== token) return;
             activeYtPlayer = ev.target;
             tryPlayWithSound(ev.target);
             updateYtProgress();
             progressTimer = setInterval(updateYtProgress, 400);
           },
-          onStateChange: function(ev) {
+          onStateChange: (ev) => {
             if (pendingYtCreate !== token) return;
             updateYtProgress();
-            if (ev.data === YTState.PLAYING && audioUnlocked) {
-              try {
-                if (typeof ev.target.isMuted === "function" && ev.target.isMuted()) {
-                  ev.target.unMute();
-                  ev.target.setVolume(100);
-                }
-              } catch (err) {}
-              hint.classList.remove("show");
+            if (ev.data === YTState.PLAYING) {
+              if (audioUnlocked) {
+                try {
+                  if (typeof ev.target.isMuted === "function" && ev.target.isMuted()) {
+                    ev.target.unMute();
+                    ev.target.setVolume(100);
+                  }
+                } catch (_) {}
+                hint.classList.remove("show");
+              } else {
+                hint.classList.add("show");
+              }
             } else if (ev.data === YTState.ENDED) {
               updateYtProgress();
-              if (e.hideOnEnd !== false) hideScreen();
+              if (e.hideOnEnd !== false) {
+                hideScreen();
+              }
             }
           },
-          onError: function() {
+          onError: (ev) => {
             if (pendingYtCreate !== token) return;
-            ui.note.textContent = "Не удалось воспроизвести трек с YouTube";
+            console.error("YouTube player error:", ev && ev.data);
+            if (note) note.textContent = "Не удалось воспроизвести трек с YouTube";
           }
         }
       });
       activeYtPlayer = player;
-    }).catch(function() {
+    }).catch(err => {
       if (pendingYtCreate !== token) return;
-      ui.note.textContent = "Ошибка загрузки плеера YouTube";
+      console.error(err);
+      if (note) note.textContent = "Ошибка загрузки плеера YouTube";
     });
   }
 
   function musicEvent(e) {
-    var wrap = document.createElement("div");
+    const wrap = document.createElement("div");
     wrap.className = "content";
     if (e.coverUrl) {
-      var img = document.createElement("img");
+      const img = document.createElement("img");
       img.className = "art";
       img.alt = "";
       img.src = String(e.coverUrl);
-      img.onerror = function() { img.remove(); };
-      wrap.appendChild(img);
+      img.onerror = () => img.remove();
+      wrap.append(img);
     }
-    var title = document.createElement("h2");
+    const title = document.createElement("h2");
     title.className = "track";
     title.textContent = String(e.title || "Без названия");
-    var artist = document.createElement("p");
+    const artist = document.createElement("p");
     artist.className = "artist";
     artist.textContent = String(e.artist || "");
-    var timeline = document.createElement("div");
+    const timeline = document.createElement("div");
     timeline.className = "timeline";
-    var bar = document.createElement("div");
+    const bar = document.createElement("div");
     bar.className = "bar";
-    var progress = document.createElement("div");
+    const progress = document.createElement("div");
     progress.className = "progress";
-    bar.appendChild(progress);
-    var times = document.createElement("div");
+    bar.append(progress);
+    const times = document.createElement("div");
     times.className = "times";
-    var elapsed = document.createElement("span");
-    var total = document.createElement("span");
-    times.appendChild(elapsed);
-    times.appendChild(total);
-    timeline.appendChild(bar);
-    timeline.appendChild(times);
-    var note = document.createElement("div");
+    const elapsed = document.createElement("span");
+    const total = document.createElement("span");
+    times.append(elapsed, total);
+    timeline.append(bar, times);
+    const note = document.createElement("div");
     note.className = "note";
 
-    wrap.appendChild(title);
-    if (artist.textContent) wrap.appendChild(artist);
-    wrap.appendChild(timeline);
-    wrap.appendChild(note);
+    wrap.append(title);
+    if (artist.textContent) wrap.append(artist);
+    wrap.append(timeline);
+    wrap.append(note);
     show(wrap, e);
 
-    var ytId = extractYouTubeId(e.youtubeUrl || e.audioUrl || "");
+    const ytId = extractYouTubeId(e.youtubeUrl || e.audioUrl || "");
     if (ytId) {
-      startYouTubeAudio(ytId, e, { elapsed: elapsed, total: total, progress: progress, note: note });
+      startYouTubeAudio(ytId, e, { elapsed, total, progress, note });
       return;
     }
 
     if (e.audioUrl) {
-      var a = new Audio(String(e.audioUrl));
+      const a = new Audio(String(e.audioUrl));
       a.preload = "auto";
       activeAudio = a;
-      function update() {
+      const update = () => {
         if (activeAudio !== a) return;
-        var d = isFinite(a.duration) && a.duration > 0 ? a.duration : (Number(e.trackDuration) || 0);
+        const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : (Number(e.trackDuration) || 0);
         elapsed.textContent = fmt(a.currentTime);
         total.textContent = fmt(d);
         progress.style.width = d > 0 ? Math.min(100, a.currentTime / d * 100) + "%" : "0%";
-      }
+      };
       a.addEventListener("loadedmetadata", update);
       a.addEventListener("timeupdate", update);
-      a.addEventListener("ended", function() {
+      a.addEventListener("ended", () => {
         update();
         if (e.hideOnEnd !== false) hideScreen();
       });
-      a.addEventListener("error", function() {
+      a.addEventListener("error", () => {
         if (activeAudio === a) note.textContent = "Не удалось загрузить аудиофайл";
       });
       update();
       if (audioUnlocked) {
-        a.play().then(function() { hint.classList.remove("show"); }).catch(function() {
+        a.play().then(() => {
+          hint.classList.remove("show");
+        }).catch(() => {
           pendingAudio = a;
           hint.classList.add("show");
         });
@@ -618,42 +514,45 @@ const firebaseConfig = {
   }
 
   function videoEvent(e) {
-    var wrap = document.createElement("div");
+    const wrap = document.createElement("div");
     wrap.className = "video-wrap";
-    var url = String(e.videoUrl || "").trim();
-    var ytId = extractYouTubeId(url);
+    const url = String(e.videoUrl || "").trim();
+    const ytId = extractYouTubeId(url);
     if (ytId) {
-      var frame = document.createElement("iframe");
-      frame.src = "https://www.youtube-nocookie.com/embed/" + ytId + "?autoplay=1&mute=1&controls=1&rel=0&playsinline=1";
+      const frame = document.createElement("iframe");
+      const originParam = window.location.origin && window.location.origin !== "null"
+        ? "&origin=" + encodeURIComponent(window.location.origin)
+        : "";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + ytId + "?autoplay=1&mute=1&controls=1&rel=0&playsinline=1" + originParam;
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       frame.allowFullscreen = true;
-      wrap.appendChild(frame);
+      wrap.append(frame);
       activeVideo = frame;
     } else {
-      var v = document.createElement("video");
+      const v = document.createElement("video");
       v.src = url;
       v.autoplay = true;
       v.muted = true;
       v.playsInline = true;
       v.controls = true;
       v.preload = "auto";
-      v.addEventListener("ended", function() {
+      v.addEventListener("ended", () => {
         if (e.hideOnEnd !== false) hideScreen();
       });
-      wrap.appendChild(v);
+      wrap.append(v);
       activeVideo = v;
-      v.play().catch(function() {});
+      v.play().catch(() => {});
     }
     show(wrap, e);
   }
 
   function handleSnapshot(snapshot) {
-    var e = snapshot.val();
+    const e = snapshot.val();
     if (!e || !e.type) {
       if (currentId !== null) hideScreen();
       return;
     }
-    var id = String(e.id || snapshot.key || JSON.stringify(e));
+    const id = String(e.id || snapshot.key || JSON.stringify(e));
     if (id === currentId) return;
     currentId = id;
     if (voteRef) {
@@ -670,21 +569,23 @@ const firebaseConfig = {
     }
   }
 
-  function handleUserGesture() {
-    requestNativeFullscreenIfAllowed();
+  function unlockAudioFromGesture() {
     audioUnlocked = true;
+    let handled = false;
     if (pendingAudio) {
-      var audioRef = pendingAudio;
+      handled = true;
+      const audioRef = pendingAudio;
       pendingAudio = null;
-      audioRef.play().then(function() {
+      audioRef.play().then(() => {
         hint.classList.remove("show");
-      }).catch(function() {
+      }).catch(() => {
         pendingAudio = audioRef;
         hint.classList.add("show");
       });
     }
     if (pendingYtAction) {
-      var fn = pendingYtAction;
+      handled = true;
+      const fn = pendingYtAction;
       pendingYtAction = null;
       fn();
       hint.classList.remove("show");
@@ -693,32 +594,46 @@ const firebaseConfig = {
         if (typeof activeYtPlayer.unMute === "function") activeYtPlayer.unMute();
         if (typeof activeYtPlayer.setVolume === "function") activeYtPlayer.setVolume(100);
         if (typeof activeYtPlayer.playVideo === "function") activeYtPlayer.playVideo();
-      } catch (e) {}
+      } catch (_) {}
       hint.classList.remove("show");
-    } else {
+    }
+    if (!handled) {
       hint.classList.remove("show");
     }
   }
 
-  document.addEventListener("pointerdown", handleUserGesture);
-  document.addEventListener("click", handleUserGesture);
-  document.addEventListener("keydown", handleUserGesture);
+  document.addEventListener("pointerdown", unlockAudioFromGesture);
+  document.addEventListener("keydown", unlockAudioFromGesture);
 
   try {
-    if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "ВСТАВЬ_API_KEY") {
-      throw new Error("Сначала вставь Firebase config в index.html");
+    if (typeof window.firebase === "undefined") {
+      setDiagError("firebase is not defined (не загрузился firebase-app-compat.js)");
+      return;
     }
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    firebase.auth().signInAnonymously().then(function() {
+    if (!firebaseConfig || !firebaseConfig.apiKey) {
+      setDiagError("Не задан firebaseConfig");
+      return;
+    }
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    if (typeof firebase.auth !== "function" || typeof firebase.database !== "function") {
+      setDiagError("Не загрузились модули firebase-auth-compat или firebase-database-compat");
+      return;
+    }
+    firebase.auth().signInAnonymously().then(() => {
+      setDiagError("");
       db = firebase.database();
-      db.ref("current").on("value", handleSnapshot, function(err) {
-        showError("Ошибка чтения базы: " + (err && err.message ? err.message : err));
+      db.ref("current").on("value", handleSnapshot, err => {
+        setDiagError("Database: " + (err && err.message ? err.message : err));
       });
-    }).catch(function(err) {
-      showError("Ошибка входа Firebase: " + (err && err.message ? err.message : err));
+    }).catch(err => {
+      setDiagError("Auth: " + (err && err.message ? err.message : err));
+      console.error("Firebase Auth:", err);
     });
   } catch (err) {
-    showError(err && err.message ? err.message : err);
+    setDiagError("Init: " + (err && err.message ? err.message : err));
+    console.error(err);
   }
 })();
 </script>
