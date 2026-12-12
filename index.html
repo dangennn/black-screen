@@ -55,18 +55,18 @@ body.live #grain{opacity:.05}
 .option.chosen{border-color:hsla(var(--h),90%,75%,.9);box-shadow:0 0 34px hsla(var(--h),90%,60%,.3)}
 
 /* музыка */
-.cover{--w:clamp(120px,22vw,250px);position:relative;width:var(--w);aspect-ratio:1;margin:calc(var(--w) * .34) 0;animation:rise .95s cubic-bezier(.16,.8,.2,1) both}
+.cover{--w:clamp(120px,22vw,250px);position:relative;width:var(--w);aspect-ratio:1;margin:calc(var(--w) * .28) 0;animation:rise .95s cubic-bezier(.16,.8,.2,1) both}
 .cover .viz{position:absolute;left:-40%;top:-40%;width:180%;height:180%;z-index:2;pointer-events:none}
 .disc{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);transform:scale(calc(1 + var(--bass,0) * .07));will-change:transform}
 .playing .disc>img,.playing .disc>.orb{animation:spin 30s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.desc{margin:0;max-width:34em;color:#8f8f8f;font-size:clamp(.85rem,1.6vw,1.05rem);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc{margin:0;max-width:34em;color:#8f8f8f;font-size:clamp(.85rem,1.5vw,1rem);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cover .glow{position:absolute;inset:-14%;border-radius:50%;background:center/cover var(--img,none);filter:blur(36px) saturate(1.7);opacity:.65;animation:breathe 5s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.4;transform:scale(1.06)}}
 .cover img,.orb{position:relative;display:block;width:100%;height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#111}
 .orb{border-radius:50%;background:radial-gradient(circle at 30% 28%,hsl(calc(var(--h) + 30),90%,72%),hsl(var(--h),80%,45%) 55%,hsl(calc(var(--h) - 40),70%,18%))}
-.track{margin:0;font-size:clamp(1.5rem,4.5vw,3.8rem);font-weight:700;letter-spacing:-.035em;overflow-wrap:anywhere}
-.artist{margin:0;color:#a8a8a8;font-size:clamp(1rem,2vw,1.3rem)}
+.track{margin:0;max-width:26ch;font-size:clamp(1.25rem,2.6vw,2.2rem);line-height:1.18;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
+.artist{margin:0;color:#a8a8a8;font-size:clamp(.95rem,1.6vw,1.15rem)}
 .eq{display:flex;gap:4px;height:22px;align-items:flex-end}
 .eq i{width:4px;height:100%;background:hsl(var(--h),90%,75%);border-radius:2px;transform-origin:bottom;transform:scaleY(.15);transition:transform .5s}
 .playing .eq i{animation:eq .9s ease-in-out infinite alternate}
@@ -83,7 +83,8 @@ body.live #grain{opacity:.05}
 .video-wrap{width:min(92vw,1500px);height:min(82vh,850px);display:grid;place-items:center;animation:pop 1s cubic-bezier(.16,.8,.2,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 .frame{width:100%;height:100%;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 30px 120px hsla(var(--h),90%,50%,.35)}
-.frame video,.frame iframe,.frame>div{width:100%;height:100%;border:0;object-fit:contain;background:#000;display:block}
+.frame video,.frame iframe,.frame>div{width:100%;height:100%;border:0;background:#000;display:block}
+.frame video{object-fit:contain}
 #yt-audio-host{position:fixed;left:0;top:0;width:240px;height:240px;opacity:.01;z-index:-1;pointer-events:none;overflow:hidden}
 
 /* служебное */
@@ -150,7 +151,6 @@ body.fx-glitch #stage,body.fx-glitch #ambient{animation:glitch .35s steps(2) inf
 <div id="diag-err" role="status"></div>
 <div id="dot"></div>
 
-<!-- ВСТАВЬ ОДИНАКОВЫЙ firebaseConfig ИЗ ИНСТРУКЦИИ В ЭТОТ БЛОК -->
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyAbDFPqDn8jDkdvI-GIpQXIxRicDnax6mg",
@@ -511,7 +511,7 @@ function ytApi() {
     const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
     s.onerror = () => { ytP = null; rej(new Error("yt")); };
     document.head.appendChild(s);
-    setTimeout(() => { if (!(window.YT && YT.Player)) { ytP = null; rej(new Error("timeout")); } }, 10000);
+    setTimeout(() => { if (!(window.YT && YT.Player)) { ytP = null; rej(new Error("timeout")); } }, 8000);
   });
   return ytP;
 }
@@ -582,7 +582,7 @@ function startViz(cv, wrap, e) {
       for (let i = 0; i < H; i++) { const bin = 1 + Math.floor(Math.pow(i / H, 1.7) * 190); vals[i] = vizData[bin] / 255; sum += vals[i]; }
       if (sum > 0) { real = true; let bs = 0; for (let i = 1; i <= 6; i++) bs += vizData[i]; b = bs / 6 / 255; if (b - avgB > .09 && now - beatAt > 240) beat = true; }
     }
-    if (playing && !real) { /* нет доступа к звуку (YouTube / файл без CORS): ритм имитируется */
+    if (playing && !real) {
       const ph = (t * bpm / 60) % 1, kick = Math.exp(-ph * 5.5), hat = Math.exp(-((t * bpm / 30) % 1) * 9);
       for (let i = 0; i < H; i++) { const n = .5 + .5 * Math.sin(t * (2 + i * .37) + i * 1.7); vals[i] = clamp((i < H * .3 ? .22 + .7 * kick : .12 + .28 * hat) * (.55 + .45 * n), 0, 1); }
       b = .15 + .8 * kick; if (ph < prevPh) beat = true; prevPh = ph;
@@ -617,15 +617,20 @@ function startViz(cv, wrap, e) {
 }
 
 /* ---------- музыка ---------- */
+function coverOf(e) {
+  return String(e.coverUrl || e.cover || e.artworkUrl || e.image || e.thumb || "").trim();
+}
 function musicEvent(e) {
   mediaVol = clamp(num(e.volume, 1), 0, 1);
   const wrap = el("div", "content music"), cover = el("div", "cover"), cv = el("canvas", "viz"), disc = el("div", "disc");
-  if (e.coverUrl) {
-    const url = String(e.coverUrl).replace(/(i\.ytimg\.com\/vi\/[\w-]{11}\/)(?:hq|sd|maxres)?default\.jpg/, "$1mqdefault.jpg"), glow = el("div", "glow"), img = document.createElement("img");
+  const rawCover = coverOf(e);
+  if (rawCover) {
+    const url = rawCover.replace(/(i\.ytimg\.com\/vi\/[\w-]{11}\/)(?:hq|sd|maxres)?default\.jpg/, "$1mqdefault.jpg");
+    const glow = el("div", "glow"), img = document.createElement("img");
     glow.style.setProperty("--img", 'url("' + url.replace(/"/g, "%22") + '")');
-    img.alt = ""; img.crossOrigin = "anonymous";
+    img.alt = "";
     img.onload = () => {
-      if (!img.crossOrigin || e.hue != null) return;
+      if (e.hue != null) return;
       try {
         const c = document.createElement("canvas"); c.width = c.height = 8;
         const x = c.getContext("2d"); x.drawImage(img, 0, 0, 8, 8);
@@ -634,8 +639,14 @@ function musicEvent(e) {
         const h = rgbHue(r / 64, g / 64, b / 64); if (h !== null) setHue(h);
       } catch (_) {}
     };
-    img.onerror = () => { if (img.crossOrigin) { img.removeAttribute("crossorigin"); img.src = url; } else { img.remove(); glow.remove(); disc.append(el("div", "orb")); } };
-    img.src = url; cover.append(glow); disc.append(img);
+    img.onerror = () => {
+      if (img.parentNode) img.remove();
+      if (glow.parentNode) glow.remove();
+      if (!disc.querySelector(".orb")) disc.append(el("div", "orb"));
+    };
+    img.src = url;
+    cover.append(glow);
+    disc.append(img);
   } else disc.append(el("div", "orb"));
   cover.append(disc, cv);
   const title = el("h2", "track rise", String(e.title || "Без названия")), artist = el("p", "artist rise", String(e.artist || "")), desc = el("p", "desc rise", String(e.description || "").slice(0, 220));
@@ -687,24 +698,34 @@ function musicEvent(e) {
 }
 
 /* ---------- видео ---------- */
+function renderYouTubeFallbackFrame(frame, id, st, mute, note) {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube.com/embed/" + id + "?autoplay=1&mute=" + (mute ? "1" : "1") + "&rel=0&playsinline=1&controls=1" + (st > 0 ? "&start=" + st : "");
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  frame.replaceChildren(f);
+  activeVideo = f;
+  if (note) note.textContent = "Плеер YouTube запущен в резервном режиме";
+}
 function videoEvent(e) {
   mediaVol = clamp(num(e.volume, 1), 0, 1);
   const root = el("div", "content"), wrap = el("div", "video-wrap"), frame = el("div", "frame"), note = el("div", "note");
   wrap.append(frame); root.append(wrap, note);
-  show(root, e, HUE.video); /* сначала показываем, потом запускаем медиа: show() чистит прошлое медиа */
+  show(root, e, HUE.video);
   const url = String(e.videoUrl || "").trim(), id = ytId(url), mute = e.muted === true;
   const end = () => { if (e.hideOnEnd !== false) hideScreen(); };
   if (id) {
     const st = num(e.startAt, 0) || ytStart(url), holder = el("div"); frame.append(holder);
     makeYT(holder, id, {
       controls: true, mute, start: st, loop: e.loop === true, onEnd: end,
-      onError: c => { note.textContent = "YouTube: ролик недоступен для встраивания (код " + c + ")"; },
-      onFail: () => {
-        const f = document.createElement("iframe");
-        f.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&rel=0&playsinline=1&start=" + st;
-        f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
-        frame.replaceChildren(f); activeVideo = f; note.textContent = "Резервный плеер: звук включается кнопкой в плеере";
-      }
+      onError: c => {
+        if (c === 150 || c === 101 || c === 153) {
+          note.textContent = "YouTube: ролик недоступен для встраивания (код " + c + ")";
+        } else {
+          renderYouTubeFallbackFrame(frame, id, st, mute, note);
+        }
+      },
+      onFail: () => renderYouTubeFallbackFrame(frame, id, st, mute, note)
     });
     return;
   }
@@ -727,14 +748,13 @@ function handle(snap) {
   diag("db", ""); gotData = true; bootMsg("");
   const e = snap.val();
   if (!e || typeof e !== "object" || !e.type) {
-    /* пустое значение очищает экран только при подтверждённом подключении */
     if (confirmed && connected) { lastId = null; clearAll(); }
     return;
   }
   const id = String(e.id || JSON.stringify(e));
   if (id === lastId) return;
   lastId = id;
-  if (ONESHOT[e.type] && e.createdAt && Date.now() + offset - Number(e.createdAt) > 120000) return; /* не повторять старые пранки */
+  if (ONESHOT[e.type] && e.createdAt && Date.now() + offset - Number(e.createdAt) > 120000) return;
   switch (e.type) {
     case "text": textEvent(e); break;
     case "poll": pollEvent(e); break;
@@ -787,7 +807,6 @@ async function loadSdk() {
   diag("sdk", "");
 }
 
-/* без SDK экран читает current напрямую по HTTPS каждые 2 секунды */
 function restPoll() {
   if (!restOn) return;
   fetch(DBURL + "/current.json?t=" + Date.now(), { cache: "no-store" })
@@ -818,7 +837,7 @@ function subscribe() {
 function signIn() {
   firebase.auth().signInAnonymously().then(() => { diag("auth", ""); clearTimeout(authRetry); }).catch(err => {
     diag("auth", "Вход: " + (err && (err.code || err.message)) + " — работаю без входа (голосование может не работать)");
-    subscribe(); /* fallback: current читается без авторизации */
+    subscribe();
     clearTimeout(authRetry);
     authRetry = setTimeout(() => { if (!firebase.auth().currentUser) signIn(); }, 20000);
   });
@@ -827,7 +846,7 @@ function watchConn() {
   db.ref(".info/serverTimeOffset").on("value", s => { offset = num(s.val(), 0); });
   db.ref(".info/connected").on("value", s => {
     const v = !!s.val();
-    if (!v && restOn && !sdkLive) return; /* REST сейчас рабочий канал */
+    if (!v && restOn && !sdkLive) return;
     connected = v; dot.className = connected ? "ok" : "off";
     clearTimeout(netTimer);
     if (connected) { confirmed = true; diag("net", ""); }
@@ -841,7 +860,7 @@ function watchConn() {
 }
 async function boot() {
   bootMsg("Подключение…");
-  setTimeout(startRest, 6000); /* если SDK не успел за 6 с — включаем прямой канал параллельно */
+  setTimeout(startRest, 6000);
   try { await loadSdk(); }
   catch (err) { diag("sdk", "Firebase SDK не загрузился (" + (err && err.message) + ") — работаю напрямую (REST)"); startRest(); setTimeout(boot, 20000); return; }
   try {
@@ -851,7 +870,7 @@ async function boot() {
   } catch (err) { diag("sdk", "Ошибка инициализации: " + (err && err.message)); startRest(); return; }
   watchConn();
   signIn();
-  setTimeout(subscribe, 6000); /* если вход завис — всё равно подписываемся */
+  setTimeout(subscribe, 6000);
   firebase.auth().onAuthStateChanged(u => { if (u) { diag("auth", ""); subscribe(); } });
 }
 boot();
@@ -859,3 +878,6 @@ boot();
 </script>
 </body>
 </html>
+```[cite: 2]
+
+Если на самом устройстве Android TV встраивание YouTube (`[youtube.com/embed/](https://youtube.com/embed/)...`) блокируется системой или сетью, то видео с YouTube может не открываться в любом `<iframe>` — в таком случае надёжнее кидать прямые ссылки на `.mp4`/`.webm` или настроить `admin.html`, чтобы он передавал обложку в `coverUrl` (или `cover` / `image`).
