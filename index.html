@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000">
 <title> </title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;500;700&display=swap" rel="stylesheet">
 <style>
 @property --h{syntax:"<number>";inherits:true;initial-value:220}
 :root{color-scheme:dark;--fade-in:650ms;--fade-out:650ms}
@@ -93,7 +91,9 @@ body.live #grain{opacity:.05}
 #sound-hint.show{opacity:1;transform:translate(-50%,0);transition-delay:.8s}
 #sound-hint i{width:8px;height:8px;border-radius:50%;background:hsl(var(--h),90%,70%);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.8);opacity:.4}}
-#diag-err{position:fixed;left:12px;bottom:10px;max-width:70vw;font-size:11px;line-height:1.35;color:#ff8a8a;opacity:0;transition:opacity .3s;z-index:70;pointer-events:none}
+#boot{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;text-align:center;color:#8a8a8a;font-size:clamp(14px,2vw,22px);line-height:1.5;opacity:0;transition:opacity .5s;z-index:65;pointer-events:none}
+#boot.on{opacity:1}
+#diag-err{position:fixed;left:12px;bottom:10px;max-width:80vw;font-size:clamp(12px,1.5vw,18px);line-height:1.35;color:#ff8a8a;opacity:0;transition:opacity .3s;z-index:70;pointer-events:none}
 #diag-err.on{opacity:.85}
 #dot{position:fixed;right:12px;bottom:12px;width:6px;height:6px;border-radius:50%;background:#444;opacity:.35;z-index:70;pointer-events:none}
 #dot.ok{background:#3ddc84}#dot.off{background:#ffb020}
@@ -146,6 +146,7 @@ body.fx-glitch #stage,body.fx-glitch #ambient{animation:glitch .35s steps(2) inf
 <div id="fx"></div>
 <div id="yt-audio-host" aria-hidden="true"></div>
 <div id="sound-hint"><i></i>Нажми любую кнопку — включится звук</div>
+<div id="boot"></div>
 <div id="diag-err" role="status"></div>
 <div id="dot"></div>
 
@@ -163,6 +164,10 @@ const firebaseConfig = {
 };
 </script>
 <script>
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function () {
+  while (this.firstChild) this.removeChild(this.firstChild);
+  for (var i = 0; i < arguments.length; i++) this.appendChild(typeof arguments[i] === "string" ? document.createTextNode(arguments[i]) : arguments[i]);
+};
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
@@ -175,7 +180,7 @@ const diagEl = $("diag-err"), dot = $("dot"), fx = $("fx"), fake = $("fake"), bo
 let db = null, connected = false, confirmed = false, offset = 0, subscribed = false;
 let lastId = null, voteRef = null, lastFo = 650;
 let activeAudio = null, activeVideo = null, ytPlayer = null, ytCur = 0;
-let hideTimer = null, progressTimer = null, cleanupTimer = null, fakeInt = null, authRetry = null, netTimer = null;
+let hideTimer = null, progressTimer = null, cleanupTimer = null, fakeInt = null;
 let master = 1, mediaVol = 1, ac = null, mg = null, out = null;
 const blocked = new Map(), pTimers = new Set(), sfx = new Set();
 const HUE = { text: 262, music: 325, poll: 172, video: 212 };
@@ -188,6 +193,11 @@ function diag(k, m) {
   const t = Object.values(diagMsg).join(" · ");
   diagEl.textContent = t; diagEl.classList.toggle("on", !!t);
 }
+
+window.addEventListener("error", ev => diag("js", "JS: " + (ev && ev.message ? ev.message : "ошибка")));
+let gotData = false;
+const bootEl = $("boot");
+function bootMsg(t) { bootEl.textContent = t || ""; bootEl.classList.toggle("on", !!t && !gotData); }
 
 /* ---------- цвет сцены ---------- */
 const setHue = h => body.style.setProperty("--h", String(h));
@@ -417,12 +427,20 @@ function textEvent(e) {
   show(h, e, 200 + hash(String(e.id || e.text || "")) % 130);
 }
 
-/* ---------- опрос ---------- */
+/* ---------- опрос (через SDK, а без него — через REST) ---------- */
+function myUid() { return db && window.firebase && firebase.auth && firebase.auth().currentUser ? firebase.auth().currentUser.uid : restUid; }
+async function restVote(pollId, i) {
+  if (!restTok) {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + encodeURIComponent(firebaseConfig.apiKey), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) });
+    const j = await r.json(); if (!j.idToken) throw new Error("auth"); restTok = j.idToken; restUid = j.localId;
+  }
+  const r = await fetch(DBURL + "/pollResponses/" + encodeURIComponent(pollId) + "/" + restUid + ".json?auth=" + encodeURIComponent(restTok), { method: "PUT", body: String(i) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+}
 function pollEvent(e) {
   const wrap = el("div", "content poll"), q = el("h2", "question rise", String(e.question || "")), list = el("div", "options"), note = el("div", "note");
   wrap.append(q, list, note); show(wrap, e, HUE.poll);
-  const pollId = String(e.id || ""), opts = Array.isArray(e.options) ? e.options : [], ref = db.ref("pollResponses/" + pollId);
-  voteRef = ref;
+  const pollId = String(e.id || ""), opts = Array.isArray(e.options) ? e.options : [];
   const btns = opts.map((label, i) => {
     const b = el("button", "option"); b.type = "button"; b.style.setProperty("--i", i);
     const fill = el("span", "fill"), inner = el("span", "option-label"), count = el("span", "count", "0");
@@ -430,20 +448,21 @@ function pollEvent(e) {
     b.addEventListener("click", async () => {
       btns.forEach(x => x.disabled = true);
       try {
-        const a = firebase.auth();
-        const u = a.currentUser || (await a.signInAnonymously()).user;
-        await db.ref("pollResponses/" + pollId + "/" + u.uid).transaction(c => c === null ? i : undefined);
+        if (db && window.firebase && firebase.auth) {
+          const a = firebase.auth();
+          const u = a.currentUser || (await a.signInAnonymously()).user;
+          await db.ref("pollResponses/" + pollId + "/" + u.uid).transaction(c => c === null ? i : undefined);
+        } else await restVote(pollId, i);
         note.textContent = "Голос учтён";
       } catch (_) { note.textContent = "Не удалось отправить голос"; btns.forEach(x => x.disabled = false); }
     });
     return b;
   });
-  ref.on("value", snap => {
-    const counts = opts.map(() => 0); let total = 0, mine = null;
-    const uid = (firebase.auth().currentUser || {}).uid;
-    snap.forEach(ch => {
-      const v = Number(ch.val());
-      if (Number.isInteger(v) && v >= 0 && v < counts.length) { counts[v]++; total++; if (ch.key === uid) mine = v; }
+  const render = entries => {
+    const counts = opts.map(() => 0); let total = 0, mine = null; const uid = myUid();
+    entries.forEach(en => {
+      const v = Number(en[1]);
+      if (Number.isInteger(v) && v >= 0 && v < counts.length) { counts[v]++; total++; if (en[0] === uid) mine = v; }
     });
     const top = Math.max(0, ...counts);
     btns.forEach((b, i) => {
@@ -455,7 +474,14 @@ function pollEvent(e) {
       if (mine !== null) b.disabled = true;
     });
     if (mine !== null) note.textContent = "Твой голос учтён";
-  }, () => { note.textContent = "Нет доступа к результатам"; });
+  };
+  if (db) {
+    const ref = db.ref("pollResponses/" + pollId); voteRef = ref;
+    ref.on("value", snap => { const en = []; snap.forEach(ch => { en.push([ch.key, ch.val()]); }); render(en); }, () => { note.textContent = "Нет доступа к результатам"; });
+  } else {
+    const tick = () => fetch(DBURL + "/pollResponses/" + encodeURIComponent(pollId) + ".json", { cache: "no-store" }).then(r => r.json()).then(v => render(Object.keys(v || {}).map(k => [k, v[k]]))).catch(() => {});
+    tick(); const iv = setInterval(tick, 2500); voteRef = { off: () => clearInterval(iv) };
+  }
 }
 
 /* ---------- YouTube ---------- */
@@ -698,7 +724,7 @@ function videoEvent(e) {
 /* ---------- обработка событий ---------- */
 const ONESHOT = { prank: 1, sound: 1, fake: 1 };
 function handle(snap) {
-  diag("db", "");
+  diag("db", ""); gotData = true; bootMsg("");
   const e = snap.val();
   if (!e || typeof e !== "object" || !e.type) {
     /* пустое значение очищает экран только при подтверждённом подключении */
@@ -721,13 +747,27 @@ function handle(snap) {
   }
 }
 
-/* ---------- Firebase: загрузка SDK с запасным CDN ---------- */
-function loadScript(src) {
+/* ---------- Firebase: несколько CDN + REST-запасной канал ---------- */
+const VER = "10.12.2";
+const DBURL = String(firebaseConfig.databaseURL || "").replace(/\/+$/, "");
+const MIN = f => f.replace(".js", ".min.js");
+const SOURCES = [
+  f => "https://www.gstatic.com/firebasejs/" + VER + "/" + f,
+  f => "https://cdn.jsdelivr.net/npm/firebase@" + VER + "/" + f,
+  f => "https://fastly.jsdelivr.net/npm/firebase@" + VER + "/" + f,
+  f => "https://gcore.jsdelivr.net/npm/firebase@" + VER + "/" + f,
+  f => "https://unpkg.com/firebase@" + VER + "/" + f,
+  f => "https://cdnjs.cloudflare.com/ajax/libs/firebase/" + VER + "/" + MIN(f),
+  f => "https://cdn.bootcdn.net/ajax/libs/firebase/" + VER + "/" + MIN(f),
+  f => "https://cdn.staticfile.net/firebase/" + VER + "/" + MIN(f)
+];
+let srcStart = 0, sdkLive = false, restOn = false, restTimer = null, restTok = "", restUid = "";
+function loadScript(src, ms) {
   return new Promise((res, rej) => {
     const s = document.createElement("script"); let done = false;
     const fin = f => v => { if (done) return; done = true; clearTimeout(t); f(v); };
-    const t = setTimeout(fin(() => { s.remove(); rej(new Error("timeout " + src)); }), 9000);
-    s.src = src; s.async = false; s.onload = fin(res); s.onerror = fin(() => { s.remove(); rej(new Error(src)); });
+    const t = setTimeout(fin(() => { s.remove(); rej(new Error("timeout")); }), ms);
+    s.src = src; s.async = false; s.onload = fin(res); s.onerror = fin(() => { s.remove(); rej(new Error("error")); });
     document.head.appendChild(s);
   });
 }
@@ -736,18 +776,41 @@ async function loadSdk() {
     const f = "firebase-" + n + "-compat.js";
     const ok = () => window.firebase && (n === "app" || typeof firebase[n] === "function");
     if (ok()) continue;
-    try { await loadScript("https://www.gstatic.com/firebasejs/10.12.2/" + f); }
-    catch (_) { diag("sdk", "gstatic недоступен — загружаю SDK через jsdelivr"); await loadScript("https://cdn.jsdelivr.net/npm/firebase@10.12.2/" + f); }
-    if (!ok()) throw new Error(n + " не инициализировался");
+    let done = false;
+    for (let k = 0; k < SOURCES.length && !done; k++) {
+      const i = (srcStart + k) % SOURCES.length;
+      bootMsg("Подключение… загрузка Firebase (" + n + "), источник " + (i + 1) + " из " + SOURCES.length);
+      try { await loadScript(SOURCES[i](f), 6000); if (ok()) { srcStart = i; done = true; } } catch (_) {}
+    }
+    if (!done) throw new Error("ни один CDN не отдал " + n);
   }
   diag("sdk", "");
 }
 
+/* без SDK экран читает current напрямую по HTTPS каждые 2 секунды */
+function restPoll() {
+  if (!restOn) return;
+  fetch(DBURL + "/current.json?t=" + Date.now(), { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(v => { connected = true; confirmed = true; dot.className = "ok"; diag("net", ""); handle({ val: () => v }); })
+    .catch(err => { connected = false; dot.className = "off"; diag("net", "REST: " + (err && err.message)); bootMsg("Нет связи с базой… повторяю"); })
+    .then(() => { if (restOn) restTimer = setTimeout(restPoll, 2000); });
+}
+function startRest() {
+  if (restOn || sdkLive || !DBURL) return;
+  restOn = true; diag("sdk", "SDK недоступен — работаю напрямую (REST)"); restPoll();
+}
+function stopRest() { restOn = false; clearTimeout(restTimer); }
+
 /* ---------- подключение, авторизация, переподключение ---------- */
+let authRetry = null, netTimer = null;
 function goOnline() { try { if (db) db.goOnline(); } catch (_) {} }
 function subscribe() {
   if (subscribed || !db) return; subscribed = true;
-  db.ref("current").on("value", handle, err => {
+  db.ref("current").on("value", snap => {
+    if (!sdkLive) { sdkLive = true; stopRest(); diag("sdk", ""); }
+    handle(snap);
+  }, err => {
     diag("db", "Нет доступа к current: " + (err && (err.code || err.message)));
     subscribed = false; setTimeout(subscribe, 10000);
   });
@@ -763,7 +826,9 @@ function signIn() {
 function watchConn() {
   db.ref(".info/serverTimeOffset").on("value", s => { offset = num(s.val(), 0); });
   db.ref(".info/connected").on("value", s => {
-    connected = !!s.val(); dot.className = connected ? "ok" : "off";
+    const v = !!s.val();
+    if (!v && restOn && !sdkLive) return; /* REST сейчас рабочий канал */
+    connected = v; dot.className = connected ? "ok" : "off";
     clearTimeout(netTimer);
     if (connected) { confirmed = true; diag("net", ""); }
     else { netTimer = setTimeout(() => { if (!connected) diag("net", "Нет связи с базой — переподключаюсь…"); }, 4000); goOnline(); }
@@ -775,13 +840,15 @@ function watchConn() {
   window.addEventListener("focus", wake);
 }
 async function boot() {
+  bootMsg("Подключение…");
+  setTimeout(startRest, 6000); /* если SDK не успел за 6 с — включаем прямой канал параллельно */
   try { await loadSdk(); }
-  catch (err) { diag("sdk", "Firebase SDK не загрузился (" + (err && err.message) + ") — повтор через 8 с"); setTimeout(boot, 8000); return; }
+  catch (err) { diag("sdk", "Firebase SDK не загрузился (" + (err && err.message) + ") — работаю напрямую (REST)"); startRest(); setTimeout(boot, 20000); return; }
   try {
     if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "ВСТАВЬ_API_KEY") throw new Error("Сначала вставь Firebase config в index.html");
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     db = firebase.database();
-  } catch (err) { diag("sdk", "Ошибка инициализации: " + (err && err.message)); return; }
+  } catch (err) { diag("sdk", "Ошибка инициализации: " + (err && err.message)); startRest(); return; }
   watchConn();
   signIn();
   setTimeout(subscribe, 6000); /* если вход завис — всё равно подписываемся */
