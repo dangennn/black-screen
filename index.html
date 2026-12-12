@@ -59,13 +59,13 @@ body.live #grain{opacity:.05}
 /* музыка */
 .cover{--w:clamp(120px,22vw,250px);position:relative;width:var(--w);aspect-ratio:1;margin:calc(var(--w) * .34) 0;animation:rise .95s cubic-bezier(.16,.8,.2,1) both}
 .cover .viz{position:absolute;left:-40%;top:-40%;width:180%;height:180%;z-index:2;pointer-events:none}
-.disc{position:relative;width:100%;height:100%;transform:scale(calc(1 + var(--bass,0) * .07));will-change:transform}
+.disc{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);transform:scale(calc(1 + var(--bass,0) * .07));will-change:transform}
 .playing .disc>img,.playing .disc>.orb{animation:spin 30s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .desc{margin:0;max-width:34em;color:#8f8f8f;font-size:clamp(.85rem,1.6vw,1.05rem);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cover .glow{position:absolute;inset:-14%;border-radius:50%;background:center/cover var(--img,none);filter:blur(36px) saturate(1.7);opacity:.65;animation:breathe 5s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.4;transform:scale(1.06)}}
-.cover img,.orb{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;box-shadow:0 24px 80px rgba(0,0,0,.6);background:#111}
+.cover img,.orb{position:relative;display:block;width:100%;height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#111}
 .orb{border-radius:50%;background:radial-gradient(circle at 30% 28%,hsl(calc(var(--h) + 30),90%,72%),hsl(var(--h),80%,45%) 55%,hsl(calc(var(--h) - 40),70%,18%))}
 .track{margin:0;font-size:clamp(1.5rem,4.5vw,3.8rem);font-weight:700;letter-spacing:-.035em;overflow-wrap:anywhere}
 .artist{margin:0;color:#a8a8a8;font-size:clamp(1rem,2vw,1.3rem)}
@@ -595,7 +595,7 @@ function musicEvent(e) {
   mediaVol = clamp(num(e.volume, 1), 0, 1);
   const wrap = el("div", "content music"), cover = el("div", "cover"), cv = el("canvas", "viz"), disc = el("div", "disc");
   if (e.coverUrl) {
-    const url = String(e.coverUrl), glow = el("div", "glow"), img = document.createElement("img");
+    const url = String(e.coverUrl).replace(/(i\.ytimg\.com\/vi\/[\w-]{11}\/)(?:hq|sd|maxres)?default\.jpg/, "$1mqdefault.jpg"), glow = el("div", "glow"), img = document.createElement("img");
     glow.style.setProperty("--img", 'url("' + url.replace(/"/g, "%22") + '")');
     img.alt = ""; img.crossOrigin = "anonymous";
     img.onload = () => {
