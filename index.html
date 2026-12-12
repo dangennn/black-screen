@@ -34,7 +34,7 @@ body.live #grain{opacity:.05}
 .content{width:min(100%,1120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(13px,2.4vh,26px)}
 .rise{animation:rise .95s cubic-bezier(.16,.8,.2,1) both;animation-delay:calc(var(--d,0) * 1ms)}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
-.note{color:#8a8a8a;font-size:13px;min-height:1em}
+.note{color:#9a9a9a;font-size:13px;min-height:1em}
 
 /* текст: слова проявляются из размытия */
 .message{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(2rem,7vw,6.6rem);line-height:1.1;font-weight:700;letter-spacing:-.045em;text-shadow:0 0 70px hsla(var(--h),90%,65%,.45)}
@@ -57,13 +57,13 @@ body.live #grain{opacity:.05}
 /* музыка */
 .cover{--w:clamp(120px,22vw,250px);position:relative;width:var(--w);aspect-ratio:1;margin:calc(var(--w) * .28) 0;animation:rise .95s cubic-bezier(.16,.8,.2,1) both}
 .cover .viz{position:absolute;left:-40%;top:-40%;width:180%;height:180%;z-index:2;pointer-events:none}
-.disc{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);transform:scale(calc(1 + var(--bass,0) * .07));will-change:transform}
+.disc{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6);transform:scale(calc(1 + var(--bass,0) * .07));will-change:transform;background:radial-gradient(circle at 30% 28%,hsl(calc(var(--h) + 30),90%,68%),hsl(var(--h),80%,42%) 58%,hsl(calc(var(--h) - 40),70%,18%))}
 .playing .disc>img,.playing .disc>.orb{animation:spin 30s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .desc{margin:0;max-width:34em;color:#8f8f8f;font-size:clamp(.85rem,1.5vw,1rem);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.cover .glow{position:absolute;inset:-14%;border-radius:50%;background:center/cover var(--img,none);filter:blur(36px) saturate(1.7);opacity:.65;animation:breathe 5s ease-in-out infinite}
+.cover .glow{position:absolute;inset:-14%;border-radius:50%;background:center/cover var(--img,radial-gradient(circle,hsl(var(--h),85%,55%),transparent 70%));filter:blur(36px) saturate(1.7);opacity:.65;animation:breathe 5s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.4;transform:scale(1.06)}}
-.cover img,.orb{position:relative;display:block;width:100%;height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#111}
+.cover img,.orb{position:relative;display:block;width:100%;height:100%;aspect-ratio:1;border-radius:50%;object-fit:cover}
 .orb{border-radius:50%;background:radial-gradient(circle at 30% 28%,hsl(calc(var(--h) + 30),90%,72%),hsl(var(--h),80%,45%) 55%,hsl(calc(var(--h) - 40),70%,18%))}
 .track{margin:0;max-width:26ch;font-size:clamp(1.25rem,2.6vw,2.2rem);line-height:1.18;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
 .artist{margin:0;color:#a8a8a8;font-size:clamp(.95rem,1.6vw,1.15rem)}
@@ -85,11 +85,14 @@ body.live #grain{opacity:.05}
 .frame{width:100%;height:100%;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 30px 120px hsla(var(--h),90%,50%,.35)}
 .frame video,.frame iframe,.frame>div{width:100%;height:100%;border:0;background:#000;display:block}
 .frame video{object-fit:contain}
-#yt-audio-host{position:fixed;left:0;top:0;width:240px;height:240px;opacity:.01;z-index:-1;pointer-events:none;overflow:hidden}
+/* На Android TV скрытый iframe не получает звук/автозапуск, поэтому держим его активным, а при блокировке показываем карточкой */
+#yt-audio-host{position:fixed;right:18px;bottom:18px;width:300px;height:170px;border-radius:14px;overflow:hidden;opacity:.01;z-index:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#yt-audio-host.needs-tap{opacity:1;z-index:55;pointer-events:auto;box-shadow:0 16px 48px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.22)}
+#yt-audio-host iframe,#yt-audio-host>div{width:100%;height:100%;border:0;display:block}
 
 /* служебное */
-#sound-hint{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);display:flex;gap:10px;align-items:center;padding:10px 18px 10px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cfcfcf;font-size:13px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;z-index:60}
-#sound-hint.show{opacity:1;transform:translate(-50%,0);transition-delay:.8s}
+#sound-hint{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);display:flex;gap:10px;align-items:center;padding:12px 20px;border-radius:999px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;z-index:60;cursor:pointer}
+#sound-hint.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #sound-hint i{width:8px;height:8px;border-radius:50%;background:hsl(var(--h),90%,70%);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.8);opacity:.4}}
 #boot{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;text-align:center;color:#8a8a8a;font-size:clamp(14px,2vw,22px);line-height:1.5;opacity:0;transition:opacity .5s;z-index:65;pointer-events:none}
@@ -146,7 +149,7 @@ body.fx-glitch #stage,body.fx-glitch #ambient{animation:glitch .35s steps(2) inf
 <div id="fake"></div>
 <div id="fx"></div>
 <div id="yt-audio-host" aria-hidden="true"></div>
-<div id="sound-hint"><i></i>Нажми любую кнопку — включится звук</div>
+<div id="sound-hint"><i></i>Нажми ОК на пульте или сюда — включится звук</div>
 <div id="boot"></div>
 <div id="diag-err" role="status"></div>
 <div id="dot"></div>
@@ -212,7 +215,11 @@ function rgbHue(r, g, b) {
 }
 
 /* ---------- блокировки автозапуска: тихие повторные попытки ---------- */
-function upHint() { hint.classList.toggle("show", blocked.size > 0); }
+function upHint() {
+  const show = blocked.size > 0;
+  hint.classList.toggle("show", show);
+  ytHost.classList.toggle("needs-tap", show && ytHost.childNodes.length > 0);
+}
 function addBlocked(k, fn, ttl, kind) { blocked.set(k, { fn, kind, exp: ttl ? Date.now() + ttl : 0 }); upHint(); }
 function dropBlocked(kind) { for (const [k, t] of [...blocked]) if (t.kind === kind) blocked.delete(k); upHint(); }
 let unlocking = false;
@@ -229,6 +236,7 @@ async function tryUnlock() {
   } finally { unlocking = false; upHint(); }
 }
 function gesture() { resumeAc(); tryUnlock(); }
+hint.addEventListener("click", gesture);
 ["pointerdown", "pointerup", "mousedown", "keydown", "click", "touchstart", "touchend"].forEach(n => document.addEventListener(n, gesture, { passive: true }));
 setInterval(() => {
   if (blocked.size && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) tryUnlock();
@@ -381,6 +389,7 @@ function destroyYt() {
   ytCur++;
   if (ytPlayer) { const p = ytPlayer; ytPlayer = null; try { p.stopVideo(); } catch (_) {} try { p.destroy(); } catch (_) {} }
   ytHost.replaceChildren();
+  ytHost.classList.remove("needs-tap");
 }
 function stopMedia() {
   if (activeAudio) { try { activeAudio.pause(); activeAudio.removeAttribute("src"); activeAudio.load(); } catch (_) {} activeAudio = null; }
@@ -430,7 +439,7 @@ function textEvent(e) {
   show(h, e, 200 + hash(String(e.id || e.text || "")) % 130);
 }
 
-/* ---------- опрос (через SDK, а без него — через REST) ---------- */
+/* ---------- опрос ---------- */
 function myUid() { return db && window.firebase && firebase.auth && firebase.auth().currentUser ? firebase.auth().currentUser.uid : restUid; }
 async function restVote(pollId, i) {
   if (!restTok) {
@@ -491,9 +500,15 @@ function pollEvent(e) {
 function ytId(raw) {
   const s = String(raw || "").trim(); if (!s) return null;
   if (/^[\w-]{11}$/.test(s)) return s;
-  const m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/|watch\?(?:[^#]*&)?v=))([\w-]{11})/i);
+  const m = s.match(/(?:youtu\.be\/|(?:m\.|music\.|www\.)?youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|v\/|watch\?(?:[^#]*&)?v=))([\w-]{11})/i);
   if (m) return m[1];
-  try { const u = new URL(s); if (/youtube\.com$/i.test(u.hostname)) { const v = u.searchParams.get("v"); if (v && /^[\w-]{11}$/.test(v)) return v; } } catch (_) {}
+  try {
+    const u = new URL(s);
+    if (/youtube\.com$/i.test(u.hostname)) {
+      const v = u.searchParams.get("v");
+      if (v && /^[\w-]{11}$/.test(v)) return v;
+    }
+  } catch (_) {}
   return null;
 }
 function ytStart(raw) {
@@ -504,8 +519,8 @@ function ytStart(raw) {
     return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
   } catch (_) { return 0; }
 }
-function ytCoverUrl(id, quality) {
-  return id ? "https://i.ytimg.com/vi/" + id + "/" + (quality || "hqdefault") + ".jpg" : "";
+function ytCoverUrl(id, quality, host) {
+  return id ? "https://" + (host || "i.ytimg.com") + "/vi/" + id + "/" + (quality || "hqdefault") + ".jpg" : "";
 }
 let ytP = null;
 function ytApi() {
@@ -517,14 +532,14 @@ function ytApi() {
     const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
     s.onerror = () => { ytP = null; rej(new Error("yt")); };
     document.head.appendChild(s);
-    setTimeout(() => { if (!(window.YT && YT.Player)) { ytP = null; rej(new Error("timeout")); } }, 6000);
+    setTimeout(() => { if (!(window.YT && YT.Player)) { ytP = null; rej(new Error("timeout")); } }, 5000);
   });
   return ytP;
 }
 function mountYtEmbedIframe(holder, id, o) {
   const f = document.createElement("iframe");
   const st = num(o.start, 0);
-  const muteFlag = o.mute ? "1" : "1";
+  const muteFlag = o.mute ? "1" : "0";
   f.src = "https://www.youtube.com/embed/" + id + "?autoplay=1&mute=" + muteFlag + "&rel=0&playsinline=1&enablejsapi=1&controls=" + (o.controls ? "1" : "0") + (st > 0 ? "&start=" + st : "") + (o.loop ? "&loop=1&playlist=" + id : "");
   f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   f.allowFullscreen = true;
@@ -592,7 +607,7 @@ function makeYT(holder, id, o) {
   }).catch(() => { if (!dead() && o.onFail) o.onFail(); });
 }
 
-/* ---------- круговой визуализатор: басы, биты, громкость ---------- */
+/* ---------- круговой визуализатор ---------- */
 let vizAn = null, vizData = null, vizTok = 0;
 function attachAnalyser(a) {
   if (vizAn || !a.__cors || a.__attached) return;
@@ -655,27 +670,35 @@ function startViz(cv, wrap, e) {
 }
 
 /* ---------- музыка ---------- */
+function extractAnyUrl(e) {
+  return String(e.youtubeUrl || e.audioUrl || e.videoUrl || e.url || e.src || e.link || "").trim();
+}
 function coverOf(e) {
-  const direct = String(e.coverUrl || e.cover || e.artworkUrl || e.image || e.thumb || "").trim();
+  const direct = String(e.coverUrl || e.cover || e.artworkUrl || e.image || e.thumb || e.thumbnail || "").trim();
   if (direct) return direct;
-  const id = ytId(e.youtubeUrl || e.audioUrl || e.videoUrl || "");
+  const id = ytId(extractAnyUrl(e));
   return id ? ytCoverUrl(id, "hqdefault") : "";
 }
 function musicEvent(e) {
   mediaVol = clamp(num(e.volume, 1), 0, 1);
-  const yid = ytId(e.youtubeUrl || e.audioUrl || "");
+  const rawUrl = extractAnyUrl(e);
+  const yid = ytId(rawUrl);
   const rawCover = coverOf(e);
   if (rawCover && !e.coverUrl) e.coverUrl = rawCover;
 
   const wrap = el("div", "content music"), cover = el("div", "cover"), cv = el("canvas", "viz"), disc = el("div", "disc");
+  const glow = el("div", "glow");
+  cover.append(glow);
+
   if (rawCover) {
     const candidates = [
       rawCover.replace(/(i\.ytimg\.com\/vi\/[\w-]{11}\/)(?:maxres|sd)default\.jpg/i, "$1hqdefault.jpg"),
-      yid ? ytCoverUrl(yid, "mqdefault") : "",
-      yid ? ytCoverUrl(yid, "default") : ""
+      yid ? ytCoverUrl(yid, "mqdefault", "i.ytimg.com") : "",
+      yid ? ytCoverUrl(yid, "hqdefault", "img.youtube.com") : "",
+      yid ? ytCoverUrl(yid, "default", "img.youtube.com") : ""
     ].filter(Boolean);
     let idx = 0;
-    const glow = el("div", "glow"), img = document.createElement("img");
+    const img = document.createElement("img");
     const applySrc = u => {
       glow.style.setProperty("--img", 'url("' + u.replace(/"/g, "%22") + '")');
       img.src = u;
@@ -697,15 +720,15 @@ function musicEvent(e) {
         applySrc(candidates[idx]);
       } else {
         if (img.parentNode) img.remove();
-        if (glow.parentNode) glow.remove();
+        glow.style.removeProperty("--img");
         if (!disc.querySelector(".orb")) disc.append(el("div", "orb"));
       }
     };
     applySrc(candidates[0]);
-    cover.append(glow);
     disc.append(img);
   } else disc.append(el("div", "orb"));
   cover.append(disc, cv);
+
   const title = el("h2", "track rise", String(e.title || "Без названия")), artist = el("p", "artist rise", String(e.artist || "")), desc = el("p", "desc rise", String(e.description || "").slice(0, 220));
   title.style.setProperty("--d", 150); artist.style.setProperty("--d", 260); desc.style.setProperty("--d", 300);
   const eq = el("div", "eq rise"); eq.innerHTML = "<i></i><i></i><i></i><i></i>"; eq.style.setProperty("--d", 340);
@@ -722,9 +745,10 @@ function musicEvent(e) {
   const end = () => { if (e.hideOnEnd !== false) hideScreen(); };
 
   if (yid) {
-    const st = num(e.startAt, 0) || ytStart(e.youtubeUrl || e.audioUrl);
+    const st = num(e.startAt, 0) || ytStart(rawUrl);
     const startFallbackMusic = () => {
-      mountYtEmbedIframe(ytHost, yid, { controls: false, mute: false, start: st, loop: e.loop === true, onPlay: playing });
+      mountYtEmbedIframe(ytHost, yid, { controls: true, mute: false, start: st, loop: e.loop === true, onPlay: playing });
+      note.textContent = "Если нет звука — нажми ОК по плееру в углу экрана";
       const startedAt = Date.now();
       const dur = num(e.trackDuration, 0);
       progressTimer = setInterval(() => {
@@ -734,9 +758,9 @@ function musicEvent(e) {
       }, 500);
     };
     makeYT(ytHost, yid, {
-      controls: false, mute: false, start: st, loop: e.loop === true,
+      controls: true, mute: false, start: st, loop: e.loop === true,
       onPlay: playing, onEnd: end,
-      onError: c => { note.textContent = "YouTube: трек недоступен для воспроизведения (код " + c + ")"; },
+      onError: c => { note.textContent = "YouTube запретил воспроизведение этого трека (код " + c + ")"; },
       onFail: startFallbackMusic
     });
     progressTimer = setInterval(() => {
@@ -745,7 +769,8 @@ function musicEvent(e) {
     }, 400);
     return;
   }
-  if (e.audioUrl) {
+  const audSrc = String(e.audioUrl || rawUrl || "").trim();
+  if (audSrc) {
     const a = new Audio(); a.preload = "auto"; a.loop = e.loop === true; a.volume = clamp(master * mediaVol, 0, 1);
     activeAudio = a;
     const upd = () => { if (activeAudio === a) setProg(a.currentTime, Number.isFinite(a.duration) ? a.duration : 0); };
@@ -755,21 +780,24 @@ function musicEvent(e) {
     a.crossOrigin = "anonymous"; a.__cors = true;
     a.addEventListener("error", () => {
       if (activeAudio !== a) return;
-      if (a.__cors) { a.__cors = false; a.removeAttribute("crossorigin"); a.src = String(e.audioUrl); a.load(); t().then(ok => { if (!ok) addBlocked("aud", t, 0, "media"); }); }
-      else note.textContent = "Не удалось загрузить аудиофайл";
+      if (a.__cors) { a.__cors = false; a.removeAttribute("crossorigin"); a.src = audSrc; a.load(); t().then(ok => { if (!ok) addBlocked("aud", t, 0, "media"); }); }
+      else note.textContent = "Не удалось загрузить аудио: " + audSrc.slice(0, 60);
     });
-    a.src = String(e.audioUrl);
+    a.src = audSrc;
     const st = num(e.startAt, 0); if (st > 0) a.addEventListener("loadedmetadata", () => { try { a.currentTime = st; } catch (_) {} }, { once: true });
     const t = () => { a.muted = false; return a.play().then(() => true).catch(er => { if (activeAudio !== a) return true; if (er && er.name === "NotAllowedError") { a.muted = true; a.play().catch(() => {}); return false; } return true; }); };
     t().then(ok => { if (!ok) addBlocked("aud", t, 0, "media"); });
     upd();
-  } else if (e.trackDuration) setProg(0, num(e.trackDuration, 0));
+  } else {
+    note.textContent = "В событии музыки не передана ссылка на трек";
+    if (e.trackDuration) setProg(0, num(e.trackDuration, 0));
+  }
 }
 
 /* ---------- видео ---------- */
 function videoEvent(e) {
   mediaVol = clamp(num(e.volume, 1), 0, 1);
-  const url = String(e.videoUrl || e.youtubeUrl || "").trim(), id = ytId(url), mute = e.muted === true;
+  const url = extractAnyUrl(e), id = ytId(url), mute = e.muted === true;
   if (id && !e.coverUrl) e.coverUrl = ytCoverUrl(id, "hqdefault");
 
   const root = el("div", "content"), wrap = el("div", "video-wrap"), frame = el("div", "frame"), note = el("div", "note");
@@ -780,11 +808,11 @@ function videoEvent(e) {
     const st = num(e.startAt, 0) || ytStart(url), holder = el("div"); frame.append(holder);
     const fallbackVideo = () => {
       mountYtEmbedIframe(frame, id, { controls: true, mute, start: st, loop: e.loop === true });
-      note.textContent = "Плеер YouTube запущен в резервном режиме";
+      note.textContent = "Запущен резервный плеер YouTube";
     };
     makeYT(holder, id, {
       controls: true, mute, start: st, loop: e.loop === true, onEnd: end,
-      onError: c => { note.textContent = "YouTube: ролик недоступен для встраивания (код " + c + ")"; },
+      onError: c => { note.textContent = "YouTube: ролик запрещён для встраивания (код " + c + ")"; },
       onFail: fallbackVideo
     });
     return;
@@ -792,10 +820,10 @@ function videoEvent(e) {
   if (!/^(https?:)?\/\//i.test(url) && !/^[\w./-]+$/.test(url)) { note.textContent = "Некорректная ссылка на видео"; return; }
   const v = document.createElement("video");
   v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
-  v.preload = "auto"; v.controls = e.controls === true; v.loop = e.loop === true; v.autoplay = true;
+  v.preload = "auto"; v.controls = e.controls !== false; v.loop = e.loop === true; v.autoplay = true;
   v.volume = clamp(master * mediaVol, 0, 1); v.muted = mute;
   v.addEventListener("ended", end);
-  v.addEventListener("error", () => { if (activeVideo === v) note.textContent = "Не удалось загрузить видео: нужна прямая ссылка на файл (.mp4, .webm)"; });
+  v.addEventListener("error", () => { if (activeVideo === v) note.textContent = "Не удалось загрузить видео: нужна прямая ссылка на .mp4 / .webm"; });
   v.src = url; frame.append(v); activeVideo = v;
   const st = num(e.startAt, 0); if (st > 0) v.addEventListener("loadedmetadata", () => { try { v.currentTime = st; } catch (_) {} }, { once: true });
   const t = () => { v.muted = false; return v.play().then(() => true).catch(er => { if (activeVideo !== v) return true; v.muted = true; v.play().catch(() => {}); return !(er && er.name === "NotAllowedError"); }); };
